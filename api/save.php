@@ -304,7 +304,27 @@ require_once __DIR__ . '/backup.php';
 $copiaFeita = null;
 if (is_file(DATA_FILE)) {
     $onde   = jsc_bk_onde();
-    $destino = $onde['caminho'] . '/conteudo/antes-do-ultimo-publicar.json';
+    // AO LADO DE conteudo/, NUNCA DENTRO. Esteve dentro, e foi um erro meu
+    // com consequência medida: o jsc_bk_verificar() trata todo o ficheiro de
+    // conteudo/ que não esteja no manifesto como ERRO — e este nunca lá entra,
+    // nem deve, porque é reescrito a cada Publicar e o manifesto regista
+    // impressões digitais fixas. Resultado: a verificação nocturna passou a
+    // enviar «FALHOU: 1 cópia com problema» todos os dias, por causa de um
+    // ficheiro a fazer exactamente aquilo para que foi feito.
+    //
+    // O estrago não era perda de dados — a retenção só consulta a lista de
+    // inválidas contra entradas do manifesto, e este ficheiro nunca casa com
+    // nenhuma — mas um alerta que grita todos os dias é um alerta que se
+    // deixa de ler, e no dia em que uma cópia a sério ficar má o e-mail é
+    // igual a este.
+    //
+    // A pasta conteudo/ pertence ao sistema de cópias e ao seu manifesto.
+    // Isto é outra coisa, com outro dono e outro ciclo de vida: não é uma
+    // cópia de segurança, é a rede para desfazer a última publicação. Fica
+    // fora, e a verificação de órfãos fica com a força toda.
+    //
+    // A pasta já existe: o jsc_bk_iniciar() logo abaixo cria-a.
+    $destino = $onde['caminho'] . '/antes-do-ultimo-publicar.json';
     $erroBk = '';
 
     if (!jsc_bk_iniciar($onde['caminho'], $erroBk)) {
