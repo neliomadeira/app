@@ -129,6 +129,22 @@ function jsc_sessao_iniciar() {
     session_start();
 }
 
+// ---- Regras da palavra-passe ---------------------------------------
+// Aqui, e não no api/auth.php, porque três caminhos têm de as partilhar: a
+// criação de contas, a mudança pela própria pessoa, e a reposição pela
+// linha de comandos. Uma cópia por caminho divergiria, e o caminho com as
+// regras mais fracas passaria a ser a forma de contornar as outras.
+//
+// Devolve null quando a palavra-passe serve, ou a frase a mostrar.
+function jsc_validar_password($p) {
+    if (strlen($p) < 10) return 'A palavra-passe tem de ter pelo menos 10 caracteres.';
+    if (!preg_match('/[A-Za-zÀ-ÿ]/', $p)) return 'A palavra-passe tem de ter pelo menos uma letra.';
+    if (!preg_match('/[0-9]/', $p))       return 'A palavra-passe tem de ter pelo menos um algarismo.';
+    $comuns = ['1234567890', 'password123', 'campinense', 'administrador'];
+    foreach ($comuns as $c) if (stripos($p, $c) !== false) return 'Escolha uma palavra-passe menos previsível.';
+    return null;
+}
+
 // ---- Ficheiro de utilizadores --------------------------------------
 function jsc_ler_utilizadores() {
     if (!is_file(JSC_UTILIZADORES)) return null;

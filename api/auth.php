@@ -36,14 +36,10 @@ function jsc_corpo() {
     return is_array($d) ? $d : [];
 }
 
-function jsc_validar_password($p) {
-    if (strlen($p) < 10) return 'A palavra-passe tem de ter pelo menos 10 caracteres.';
-    if (!preg_match('/[A-Za-zÀ-ÿ]/', $p)) return 'A palavra-passe tem de ter pelo menos uma letra.';
-    if (!preg_match('/[0-9]/', $p))       return 'A palavra-passe tem de ter pelo menos um algarismo.';
-    $comuns = ['1234567890', 'password123', 'campinense', 'administrador'];
-    foreach ($comuns as $c) if (stripos($p, $c) !== false) return 'Escolha uma palavra-passe menos previsível.';
-    return null;
-}
+// A jsc_validar_password() vive agora no api/sessao.php, para a ferramenta
+// de linha de comandos tools/repor-password.php usar as MESMAS regras. Uma
+// cópia das regras acabaria por divergir da outra, e a divergência daria
+// uma porta lateral com critério mais fraco.
 
 function jsc_normalizar_utilizador($u) {
     $u = trim((string)$u);
