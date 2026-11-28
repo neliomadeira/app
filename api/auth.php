@@ -110,7 +110,10 @@ if ($acao === 'criar-primeiro') {
     }
     jsc_sessao_iniciar();
     session_regenerate_id(true);
-    $_SESSION['jsc_user'] = $user;
+    $_SESSION['jsc_user']  = $user;
+    // Quando esta sessão nasceu. O jsc_utilizador() compara-o com o
+    // credenciaisEm da conta para fechar sessões anteriores a uma reposição.
+    $_SESSION['jsc_desde'] = time();
     $p = jsc_perfis()['super-admin'];
     jsc_responder(['ok' => true, 'sessao' => [
         'utilizador' => $user, 'nome' => $dados['utilizadores'][0]['nome'], 'perfil' => 'super-admin',
@@ -160,7 +163,8 @@ if ($acao === 'entrar') {
     jsc_limpar_falhas($user);
     jsc_sessao_iniciar();
     session_regenerate_id(true);
-    $_SESSION['jsc_user'] = $encontrado['utilizador'];
+    $_SESSION['jsc_user']  = $encontrado['utilizador'];
+    $_SESSION['jsc_desde'] = time();
     $p = jsc_perfis()[$encontrado['perfil']] ?? ['nome' => $encontrado['perfil'], 'permissoes' => [], 'modalidade' => null];
     jsc_responder(['ok' => true, 'sessao' => [
         'utilizador' => $encontrado['utilizador'], 'nome' => $encontrado['nome'], 'perfil' => $encontrado['perfil'],
@@ -194,6 +198,7 @@ if ($acao === 'mudar-password') {
     $erro = jsc_validar_password($nova);
     if ($erro) jsc_responder(['ok' => false, 'error' => $erro], 400);
 
+    $agora = time();
     $d = jsc_ler_utilizadores();
     $ok = false;
     foreach ($d['utilizadores'] as &$u) {
@@ -202,11 +207,19 @@ if ($acao === 'mudar-password') {
                 jsc_responder(['ok' => false, 'error' => 'A palavra-passe atual está errada.'], 401);
             }
             $u['hash'] = password_hash($nova, PASSWORD_BCRYPT, ['cost' => 12]);
+            // O mesmo instante nos dois sítios, de propósito: a conta fica
+            // carimbada e esta sessão fica carimbada igual. Assim quem muda
+            // a sua própria palavra-passe continua autenticado, e qualquer
+            // OUTRA sessão desta conta — noutro browser, noutro computador —
+            // é anterior ao carimbo e morre no pedido seguinte.
+            $u['credenciaisEm'] = date('c', $agora);
             $ok = true;
         }
     }
     unset($u);
     if (!$ok || !jsc_gravar_utilizadores($d)) jsc_responder(['ok' => false, 'error' => 'Não foi possível gravar.'], 500);
+    jsc_sessao_iniciar();
+    $_SESSION['jsc_desde'] = $agora;
     jsc_responder(['ok' => true]);
 }
 
@@ -281,6 +294,60 @@ if ($acao === 'apagar-utilizador') {
     if ($gestores === 0) jsc_responder(['ok' => false, 'error' => 'Tem de ficar pelo menos um Super Admin.'], 400);
     if (!jsc_gravar_utilizadores($d)) jsc_responder(['ok' => false, 'error' => 'Não foi possível gravar.'], 500);
     jsc_responder(['ok' => true]);
+}
+
+// ---------------------------------------------------------------
+// repor-password — o gestor define uma palavra-passe nova a OUTRA conta
+// ---------------------------------------------------------------
+// Para quando alguém se esquece da sua. Quem gere contas já pode apagá-las
+// por inteiro, por isso poder repor-lhes a palavra-passe não lhe dá poder
+// novo nenhum — dá-lhe uma alternativa menos destrutiva.
+//
+// NÃO SERVE PARA A PRÓPRIA CONTA, e isso é de propósito. O mudar-password
+// exige a palavra-passe atual precisamente para que uma sessão esquecida
+// aberta não baste para tomar a conta. Se esta acção aceitasse o próprio,
+// quem encontrasse essa sessão mudava a palavra-passe sem saber a antiga e
+// essa protecção deixava de existir. Para a própria conta há o
+// mudar-password; para o Super Admin que se esqueceu da sua há a ferramenta
+// de linha de comandos, fora da web.
+//
+// A palavra-passe nova passa pelas MESMAS regras de sempre: não há uma porta
+// lateral que aceite uma palavra-passe fraca por vir de um gestor.
+//
+// Fica registado quem repôs e quando. Não se escreve a palavra-passe em
+// lado nenhum, nem no registo de erros: só o hash entra no ficheiro.
+if ($acao === 'repor-password') {
+    $eu = jsc_exigir_gestor();
+    $b  = jsc_corpo();
+    $alvo = isset($b['utilizador']) ? (string)$b['utilizador'] : '';
+    $nova = isset($b['nova']) ? (string)$b['nova'] : '';
+
+    if ($alvo === '') jsc_responder(['ok' => false, 'error' => 'Falta dizer de quem é a conta.'], 400);
+    if (strcasecmp($alvo, $eu['utilizador']) === 0) {
+        jsc_responder(['ok' => false, 'error' => 'Para a sua própria conta use «Alterar palavra-passe», que pede a atual.'], 400);
+    }
+    $erro = jsc_validar_password($nova);
+    if ($erro) jsc_responder(['ok' => false, 'error' => $erro], 400);
+
+    $agora = time();
+    $d = jsc_ler_utilizadores();
+    if (!$d) jsc_responder(['ok' => false, 'error' => 'Não foi possível ler as contas.'], 500);
+    $achou = false;
+    foreach ($d['utilizadores'] as &$u) {
+        if (strcasecmp($u['utilizador'], $alvo) === 0) {
+            $u['hash']          = password_hash($nova, PASSWORD_BCRYPT, ['cost' => 12]);
+            $u['credenciaisEm'] = date('c', $agora);
+            $u['repostaPor']    = $eu['utilizador'];
+            $u['repostaEm']     = date('c', $agora);
+            $achou = true;
+        }
+    }
+    unset($u);
+    if (!$achou) jsc_responder(['ok' => false, 'error' => 'Utilizador não encontrado.'], 404);
+    if (!jsc_gravar_utilizadores($d)) jsc_responder(['ok' => false, 'error' => 'Não foi possível gravar.'], 500);
+
+    error_log('[JSC] palavra-passe reposta a ' . $alvo . ' por ' . $eu['utilizador']);
+    jsc_responder(['ok' => true, 'utilizador' => $alvo, 'sessoesFechadas' => true]);
 }
 
 jsc_responder(['ok' => false, 'error' => 'acao invalida'], 400);

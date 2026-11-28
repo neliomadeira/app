@@ -6940,17 +6940,96 @@ async function renderAdminUsers() {
     return;
   }
   const nomes = _perfisDisponiveis;
-  el.innerHTML = r.utilizadores.map(u => `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f5f7fa;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px">
-      <span style="font-size:0.85rem;font-weight:600">&#128100; ${jscEsc(u.nome)}
-        <span style="font-weight:400;color:#888">(${jscEsc(u.utilizador)} · ${jscEsc(nomes[u.perfil] ? nomes[u.perfil].nome : u.perfil)})</span>
-      </span>
-      <button class="btn-sm" style="color:#c00" title="Remover conta" data-remover-user="${jscEsc(u.utilizador)}">&#x2715;</button>
-    </div>`).join('');
+  // Quem está autenticado não tem botão de reposição para si próprio: o
+  // servidor recusa-o, e mostrar um botão que dá sempre erro é pior do que
+  // não o mostrar. Para a própria conta há o cartão «Alterar palavra-passe»,
+  // logo acima, que pede a atual.
+  const eu = (typeof SESSAO !== 'undefined' && SESSAO) ? SESSAO.utilizador : null;
+  el.innerHTML = r.utilizadores.map(u => {
+    const sou = eu !== null && String(eu).toLowerCase() === String(u.utilizador).toLowerCase();
+    const id  = jscEsc(u.utilizador);
+    return `
+    <div style="background:#f5f7fa;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span style="font-size:0.85rem;font-weight:600">&#128100; ${jscEsc(u.nome)}
+          <span style="font-weight:400;color:#888">(${id} · ${jscEsc(nomes[u.perfil] ? nomes[u.perfil].nome : u.perfil)})</span>
+        </span>
+        <span style="display:flex;gap:4px;flex-shrink:0">
+          ${sou ? '' : `<button class="btn-sm" title="Repor a palavra-passe desta conta" data-repor-user="${id}">&#128273;</button>`}
+          <button class="btn-sm" style="color:#c00" title="Remover conta" data-remover-user="${id}">&#x2715;</button>
+        </span>
+      </div>
+      ${sou ? '' : `
+      <div data-repor-caixa="${id}" hidden style="display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0">
+        <p style="font-size:0.74rem;color:#888;margin:0">
+          Define uma palavra-passe nova para <strong>${id}</strong> e entrega-lha. Ela deve mudá-la depois.
+          As sessões que esta conta tenha abertas são fechadas.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <input class="form-input" type="password" data-repor-pw="${id}" placeholder="Nova (mín. 10, com algarismo)" autocomplete="new-password" />
+          <input class="form-input" type="password" data-repor-pw2="${id}" placeholder="Confirmar" autocomplete="new-password" />
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-sm" data-repor-ok="${id}">Repor</button>
+          <button class="btn-sm" data-repor-cancelar="${id}">Cancelar</button>
+        </div>
+      </div>`}
+    </div>`;
+  }).join('');
+
   el.querySelectorAll('[data-remover-user]').forEach(b => {
     b.addEventListener('click', () => removerAdminUser(b.getAttribute('data-remover-user')));
   });
+  const caixa = (u) => el.querySelector('[data-repor-caixa="' + CSS.escape(u) + '"]');
+  el.querySelectorAll('[data-repor-user]').forEach(b => {
+    b.addEventListener('click', () => {
+      const u = b.getAttribute('data-repor-user');
+      const c = caixa(u);
+      if (!c) return;
+      c.hidden = !c.hidden;
+      if (!c.hidden) {
+        const campo = el.querySelector('[data-repor-pw="' + CSS.escape(u) + '"]');
+        if (campo) campo.focus();
+      }
+    });
+  });
+  el.querySelectorAll('[data-repor-cancelar]').forEach(b => {
+    b.addEventListener('click', () => {
+      const u = b.getAttribute('data-repor-cancelar');
+      const c = caixa(u);
+      if (c) c.hidden = true;
+      ['[data-repor-pw="', '[data-repor-pw2="'].forEach(sel => {
+        const campo = el.querySelector(sel + CSS.escape(u) + '"]');
+        if (campo) campo.value = '';
+      });
+    });
+  });
+  el.querySelectorAll('[data-repor-ok]').forEach(b => {
+    b.addEventListener('click', () => reporPasswordUser(b.getAttribute('data-repor-ok'), el));
+  });
 }
+
+// Repor a palavra-passe de OUTRA conta. O servidor valida tudo outra vez —
+// isto aqui só evita uma ida ao servidor para dizer o que já se sabe daqui.
+window.reporPasswordUser = async function (utilizador, el) {
+  const raiz = el || document.getElementById('adminUsersList');
+  if (!raiz) return;
+  const campo  = raiz.querySelector('[data-repor-pw="' + CSS.escape(utilizador) + '"]');
+  const campo2 = raiz.querySelector('[data-repor-pw2="' + CSS.escape(utilizador) + '"]');
+  const pw  = campo  ? campo.value  : '';
+  const pw2 = campo2 ? campo2.value : '';
+  if (!pw) { showToast('Introduza a nova palavra-passe', 'red'); return; }
+  if (pw !== pw2) { showToast('As palavras-passe não coincidem', 'red'); return; }
+  if (!confirm('Repor a palavra-passe de "' + utilizador + '"?\n\nAs sessões que esta conta tenha abertas são fechadas.')) return;
+
+  const r = await apiAuth('repor-password', { utilizador, nova: pw })
+    .catch(() => ({ ok: false, error: 'Sem ligação ao servidor.' }));
+  if (!r.ok) { showToast(r.error || 'Não foi possível repor.', 'red'); return; }
+  if (campo)  campo.value  = '';
+  if (campo2) campo2.value = '';
+  renderAdminUsers();
+  showToast('\u2713 Palavra-passe reposta. Entregue-a a ' + utilizador + '.', 'green');
+};
 
 window.adicionarAdminUser = async function () {
   const nome   = (document.getElementById('novoUserNome') || {}).value;

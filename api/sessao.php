@@ -160,6 +160,32 @@ function jsc_utilizador() {
     if (!$d) return null;
     foreach ($d['utilizadores'] as $u) {
         if ($u['utilizador'] === $_SESSION['jsc_user']) {
+            // Uma palavra-passe reposta fecha as sessões que já estavam
+            // abertas nessa conta. Sem isto, repor a palavra-passe de uma
+            // conta comprometida não expulsava quem lá estava: parecia
+            // resolver e não resolvia.
+            //
+            // A conta carimba credenciaisEm quando a palavra-passe muda; a
+            // sessão carimba jsc_desde quando nasce. Se o carimbo da conta
+            // for MAIS RECENTE do que o da sessão, a sessão é anterior à
+            // mudança e morre aqui.
+            //
+            // O < é estrito de propósito, e desta vez a escolha é deliberada:
+            // os dois carimbos têm resolução de um segundo, e no empate quem
+            // ganha é a sessão. O empate é alguém entrar no mesmo segundo em
+            // que a palavra-passe é mudada — e aí a sessão é posterior à
+            // mudança, não anterior. Quem muda a sua própria palavra-passe
+            // cai exactamente neste caso e não deve ser expulso de si mesmo.
+            //
+            // Contas antigas não têm credenciaisEm: nunca houve mudança a
+            // registar, por isso não há nada a invalidar e a sessão vale.
+            if (!empty($u['credenciaisEm'])) {
+                $mudou = strtotime((string)$u['credenciaisEm']);
+                $desde = isset($_SESSION['jsc_desde']) ? (int)$_SESSION['jsc_desde'] : 0;
+                // Uma sessão sem jsc_desde é anterior a este mecanismo. Se a
+                // conta tem carimbo, essa sessão não é de confiança.
+                if ($mudou !== false && $desde < $mudou) return null;
+            }
             unset($u['hash']);
             return $u;
         }
