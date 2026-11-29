@@ -1689,36 +1689,18 @@
                   <input class="form-input" type="text" id="cfgServerToken" placeholder="Token definido no mail.php" autocomplete="off" />
                   <small style="color:#aaa;font-size:10px;margin-top:3px;display:block">Defina em mail.php: $config['secret_token'] = 'o mesmo token aqui'</small>
                 </div>
-                <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 6px">SMTP — configurar no mail.php ou env vars</div>
-                <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
-                  <div class="modal-field">
-                    <label class="form-label">Host SMTP</label>
-                    <input class="form-input" type="text" id="cfgSmtpHost" placeholder="smtp.gmail.com" />
-                  </div>
-                  <div class="modal-field">
-                    <label class="form-label">Porta</label>
-                    <input class="form-input" type="number" id="cfgSmtpPort" placeholder="587" value="587" />
-                  </div>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                  <div class="modal-field">
-                    <label class="form-label">Utilizador SMTP</label>
-                    <input class="form-input" type="email" id="cfgSmtpUser" placeholder="conta@gmail.com" />
-                  </div>
-                  <div class="modal-field">
-                    <label class="form-label">Password SMTP</label>
-                    <input class="form-input" type="password" id="cfgSmtpPass" placeholder="App password" />
-                  </div>
-                </div>
-                <div class="modal-field">
-                  <label class="form-label">Encriptação</label>
-                  <select class="form-input" id="cfgSmtpSecure">
-                    <option value="tls">TLS — porta 587 (recomendado)</option>
-                    <option value="ssl">SSL — porta 465</option>
-                    <option value="">Nenhuma — porta 25</option>
-                  </select>
-                </div>
-                <button class="btn-sm" style="width:100%" onclick="enviarConfigServidor()">&#128190; Guardar config SMTP no servidor</button>
+                <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 6px">SMTP</div>
+                <p style="font-size:0.78rem;color:#666;line-height:1.6;margin:0 0 4px;background:#f5f7fa;border-left:3px solid #003B8E;border-radius:6px;padding:10px 14px">
+                  As credenciais do servidor de email <strong>não se guardam aqui</strong>.
+                  Vivem no ficheiro <code>api/config.local.php</code> do alojamento, o mesmo
+                  que guarda a palavra-passe da base de dados — um só ficheiro de segredos,
+                  que o site nunca entrega a ninguém.<br><br>
+                  Os campos que aqui estavam não guardavam nada e o botão que os acompanhava
+                  devolvia sempre erro. Foram retirados em vez de ficarem a parecer que
+                  funcionavam.<br><br>
+                  O botão de teste abaixo usa a configuração que está no servidor: se o email
+                  de teste chegar, está tudo bem.
+                </p>
               </div>
 
               <div id="emailConfigStatus" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px"></div>

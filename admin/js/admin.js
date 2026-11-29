@@ -8710,33 +8710,10 @@ async function testarEmail() {
   }
 }
 
-// Envia configuração SMTP ao servidor via POST (para escrita em .env ou validação)
-async function enviarConfigServidor() {
-  const url = document.getElementById('cfgServerUrl')?.value.trim();
-  if (!url) { showToast('Introduza primeiro o URL do servidor', 'red'); return; }
-  const smtpCfg = {
-    _action:     'save_smtp',
-    _token:      document.getElementById('cfgServerToken')?.value.trim() || '',
-    smtp_host:   document.getElementById('cfgSmtpHost')?.value.trim()   || '',
-    smtp_port:   document.getElementById('cfgSmtpPort')?.value          || '587',
-    smtp_user:   document.getElementById('cfgSmtpUser')?.value.trim()   || '',
-    smtp_pass:   document.getElementById('cfgSmtpPass')?.value          || '',
-    smtp_secure: document.getElementById('cfgSmtpSecure')?.value        || 'tls',
-    mail_to:     document.getElementById('cfgEmailDest')?.value.trim()  || '',
-  };
-  try {
-    const res  = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Secret-Token': smtpCfg._token },
-      body: JSON.stringify(smtpCfg),
-    });
-    const json = await res.json();
-    if (json.ok) showToast('✓ Configuração SMTP guardada no servidor', 'green');
-    else throw new Error(json.error);
-  } catch(e) {
-    showToast('Erro: ' + e.message, 'red');
-  }
-}
+// A enviarConfigServidor() foi removida. Enviava _action:"save_smtp" para o
+// mail.php, que nunca soube o que isso era: o pedido era tratado como uma
+// mensagem de contacto e devolvia "Nome obrigatório". Medido antes de mexer.
+// As credenciais passam a viver no api/config.local.php do alojamento.
 
 // Carrega o SDK do EmailJS dinamicamente (apenas uma vez)
 function loadEmailJS(publicKey) {

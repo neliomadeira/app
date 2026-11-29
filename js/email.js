@@ -66,7 +66,19 @@
   window.sendEmail = async function(templateKey, params) {
     const cfg = getCfg();
     try {
-      if (cfg.mode === 'server' && cfg.serverUrl) {
+      // MODO SERVIDOR: QUEM ENVIA E O api/submit.php, e daqui nao sai nada.
+      //
+      // Isto tem de ser um return, e nao um if que deixa cair para o EmailJS
+      // em baixo. Sem ele, um site em modo servidor que ainda tivesse as
+      // chaves do EmailJS guardadas enviava DOIS avisos por cada inscricao:
+      // um do browser e outro do servidor. E o estado normal de quem muda de
+      // um para o outro sem apagar as chaves antigas.
+      //
+      // O serverUrl nao e publicado de proposito (ver JSC_PUBLICO_EMAIL no
+      // api/conteudo.php), por isso nem ha para onde enviar daqui — mas a
+      // decisao nao fica dependente disso.
+      if (cfg.mode === 'server') {
+        if (!cfg.serverUrl) return false;
         const tipo = templateKey === 'tplInscricao' ? 'inscricao' : 'contacto';
         return await sendViaServer(cfg, tipo, params);
       }
@@ -81,8 +93,17 @@
 
   window.emailConfigured = function() {
     const cfg = getCfg();
-    return (cfg.mode === 'server' && !!cfg.serverUrl)
-        || (!cfg.mode && !!cfg.publicKey && !!cfg.serviceId);
+    // O !cfg.mode da segunda linha estava errado: exigia que o modo estivesse
+    // AUSENTE, e o painel grava sempre mode:'emailjs'. A funcao dizia que o
+    // email nao estava configurado mesmo quando estava. Nao impedia o envio —
+    // o sendEmail() tem a sua propria condicao — mas mentia a quem a lesse.
+    //
+    // Em modo 'server' o envio deixou de ser daqui: quem envia e o
+    // api/submit.php, no servidor, e o browser nao ve nem precisa de ver
+    // credencial nenhuma. Por isso este modo devolve false de proposito —
+    // nao ha email a enviar a partir daqui.
+    if (cfg.mode === 'server') return false;
+    return !!cfg.publicKey && !!cfg.serviceId;
   };
 
   // Expor loadEmailJS para o admin usar no botão de teste
