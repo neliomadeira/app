@@ -39,10 +39,14 @@ require_once __DIR__ . '/config.php';   // traz o config.local.php, se existir
 // um filho.
 if (!defined('JSC_CORREIO_ESPERA')) define('JSC_CORREIO_ESPERA', 10);
 
+// UMA CONSTANTE DEFINIDA GANHA, MESMO VAZIA. Antes o vazio contava como
+// "nao foi definida" e caia no valor por omissao — o que tornava impossivel
+// dizer "sem cifra": define('SMTP_SECURE', '') acabava em 'tls' na mesma.
+// Quem escreve a constante esta a decidir; o vazio e uma decisao.
 function jsc_correio_valor($constante, $ambiente, $omissao) {
     if (defined($constante)) {
         $v = constant($constante);
-        if ($v !== '' && $v !== null) return $v;
+        if ($v !== null) return $v;
     }
     $e = getenv($ambiente);
     if ($e !== false && $e !== '') return $e;
