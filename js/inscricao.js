@@ -218,6 +218,19 @@ document.addEventListener('DOMContentLoaded', () => {
       numero:      g('numero'),
       data:        new Date().toISOString().slice(0, 10),
       estado:      'Pendente',
+      // O CONSENTIMENTO VIAJA, e não ficava aqui por esquecimento meu.
+      //
+      // A caixa do RGPD existe no inscricao.html e é exigida logo acima,
+      // na validação — mas só no browser. O que seguia para o servidor não
+      // trazia nada que dissesse que a pessoa aceitou, e o registo gravado
+      // ficava sem a prova da autorização de uso de imagem de um menor.
+      // Perguntado um dia quem autorizou, a resposta estava no browser de
+      // quem preencheu, ou seja, em lado nenhum.
+      //
+      // Vai o valor real da caixa, não um true escrito à mão: se um dia a
+      // validação acima mudar, o que fica gravado continua a ser o que a
+      // pessoa fez, e não o que o código assumiu que ela fez.
+      consentimento: document.getElementById('termos')?.checked === true,
     };
 
     // JÁ FOI ENVIADA?
