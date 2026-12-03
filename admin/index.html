@@ -1677,17 +1677,19 @@
               <!-- ── SERVIDOR PHP ── -->
               <div id="panelServer" style="display:none">
                 <div style="background:#fff8e1;border-left:4px solid #ffc107;border-radius:6px;padding:11px 14px;font-size:12px;color:#333;line-height:1.6;margin-bottom:12px">
-                  <strong>Requer o ficheiro mail.php</strong> no servidor (incluído no projeto).<br>
-                  Para SMTP: instale PHPMailer com <code>composer require phpmailer/phpmailer</code>
+                  Neste modo <strong>quem envia é o servidor</strong>, quando alguém submete um formulário.
+                  O browser de quem visita o site deixa de enviar email e não vê credencial nenhuma.<br><br>
+                  Os dois campos abaixo servem <strong>apenas para o botão de teste</strong> desta página.
+                  Não é preciso instalar nada: o envio por SMTP não depende de bibliotecas externas.
                 </div>
                 <div class="modal-field">
                   <label class="form-label">URL do mail.php no servidor</label>
                   <input class="form-input" type="url" id="cfgServerUrl" placeholder="https://meusite.pt/mail.php" />
                 </div>
                 <div class="modal-field">
-                  <label class="form-label">Token secreto (deve coincidir com mail.php)</label>
-                  <input class="form-input" type="text" id="cfgServerToken" placeholder="Token definido no mail.php" autocomplete="off" />
-                  <small style="color:#aaa;font-size:10px;margin-top:3px;display:block">Defina em mail.php: $config['secret_token'] = 'o mesmo token aqui'</small>
+                  <label class="form-label">Token secreto (o mesmo do api/config.local.php)</label>
+                  <input class="form-input" type="text" id="cfgServerToken" placeholder="o valor do MAIL_TOKEN" autocomplete="off" />
+                  <small style="color:#aaa;font-size:10px;margin-top:3px;display:block">É o <code>define('MAIL_TOKEN', '…')</code> do api/config.local.php, copiado tal e qual. Sem ele definido no servidor, o mail.php recusa tudo.</small>
                 </div>
                 <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 6px">SMTP</div>
                 <p style="font-size:0.78rem;color:#666;line-height:1.6;margin:0 0 4px;background:#f5f7fa;border-left:3px solid #003B8E;border-radius:6px;padding:10px 14px">
