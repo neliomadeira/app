@@ -93,6 +93,22 @@ function jsc_correio_limpar($s) {
     return htmlspecialchars(strip_tags(trim((string)$s)), ENT_QUOTES, 'UTF-8');
 }
 
+// O MESMO CAMPO COM DOIS NOMES. O mail.php antigo aceitava o endereco de
+// quem escreveu sob 'email' OU sob 'email_resp', e eu deitei essa tolerancia
+// fora ao reescrever. Custou dois emails para dar por isso: o do
+// api/submit.php trazia o endereco do encarregado, e o que vinha pelo
+// browser — que manda email_resp, ver js/inscricao.js — chegava sem ele e
+// sem Reply-To, que e o que permite responder a quem se inscreveu.
+//
+// Fica aqui, e nao repetido nos dois modelos: dois sitios a decidir o mesmo
+// divergem, e o que ficasse para tras perdia o campo outra vez.
+function jsc_correio_primeiro(array $d, array $nomes) {
+    foreach ($nomes as $n) {
+        if (isset($d[$n]) && trim((string)$d[$n]) !== '') return (string)$d[$n];
+    }
+    return '';
+}
+
 function jsc_correio_cabecalho($titulo, $distintivo) {
     $t = jsc_correio_limpar($titulo);
     $d = $distintivo === '' ? '' : '<div class="badge">' . jsc_correio_limpar($distintivo) . '</div>';
@@ -140,12 +156,12 @@ function jsc_correio_mensagem($tipo, array $d) {
             . '<div>' . jsc_correio_campo('Posição',  isset($d['posicao'])  ? $d['posicao']  : '') . '</div>'
             . '<div>' . jsc_correio_campo('Telefone', isset($d['telefone']) ? $d['telefone'] : '') . '</div>'
             . '</div>'
-            . jsc_correio_campo('Email Encarregado', isset($d['email']) ? $d['email'] : '')
+            . jsc_correio_campo('Email Encarregado', jsc_correio_primeiro($d, ['email', 'email_resp']))
             . jsc_correio_rodape($quando);
         return [
             'assunto'     => '[JSC] Nova Inscrição — ' . trim($nome) . ($mod !== '' ? ' (' . $mod . ')' : ''),
             'corpo'       => $corpo,
-            'responder_a' => isset($d['email']) ? (string)$d['email'] : '',
+            'responder_a' => jsc_correio_primeiro($d, ['email', 'email_resp']),
         ];
     }
 
@@ -153,7 +169,7 @@ function jsc_correio_mensagem($tipo, array $d) {
         $assunto = isset($d['assunto']) ? trim((string)$d['assunto']) : '';
         $corpo = jsc_correio_cabecalho('Nova Mensagem de Contacto', '')
             . jsc_correio_campo('Nome',     $nome)
-            . jsc_correio_campo('Email',    isset($d['email'])    ? $d['email']    : '')
+            . jsc_correio_campo('Email',    jsc_correio_primeiro($d, ['email', 'email_resp']))
             . jsc_correio_campo('Telefone', isset($d['telefone']) ? $d['telefone'] : '')
             . jsc_correio_campo('Assunto',  $assunto)
             . '<div class="lbl">Mensagem</div><div class="msg">'
@@ -163,7 +179,7 @@ function jsc_correio_mensagem($tipo, array $d) {
         return [
             'assunto'     => '[JSC] Contacto — ' . ($assunto !== '' ? $assunto : 'Mensagem do site') . ' (de ' . trim($nome) . ')',
             'corpo'       => $corpo,
-            'responder_a' => isset($d['email']) ? (string)$d['email'] : '',
+            'responder_a' => jsc_correio_primeiro($d, ['email', 'email_resp']),
         ];
     }
 
