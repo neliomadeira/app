@@ -883,6 +883,16 @@ window.exportarInscricoesCSV = function () {
   showToast(`✓ ${data.length} inscrição(ões) exportada(s)`, 'green');
 };
 
+  // A morada numa linha, saltando o que faltar. Quatro campos separados numa
+  // janela de detalhe sao quatro linhas a dizer meia morada cada uma; junta
+  // sao a morada. Devolve '' quando nao ha nada, e a janela decide.
+  function jscMorada(i) {
+    const linha = [i.rua, i.numero].filter(Boolean).join(' ').trim();
+    const local = [i.codigoPostal, i.localidade].filter(Boolean).join(' ').trim();
+    return [linha, local].filter(Boolean).join(', ');
+  }
+
+
 window.verInscricao = function (id) {
   const i = DB.inscricoes.find(x => x.id === id);
   if (!i) return;
@@ -896,11 +906,15 @@ window.verInscricao = function (id) {
       <div class="detail-item"><span class="detail-item__label">Posição</span><span class="detail-item__val">${jscEsc(i.posicao || '—')}</span></div>
       ${i.pref && i.pref !== '—' ? `<div class="detail-item"><span class="detail-item__label">Pé preferido</span><span class="detail-item__val">${jscEsc(i.pref)}</span></div>` : ''}
       ${i.altura && i.altura !== '—' ? `<div class="detail-item"><span class="detail-item__label">Altura / Peso</span><span class="detail-item__val">${jscEsc(i.altura)} cm / ${jscEsc(i.peso || '—')} kg</span></div>` : ''}
-      ${i.nomeResp && i.nomeResp !== '—' ? `<div class="detail-item"><span class="detail-item__label">Encarregado</span><span class="detail-item__val">${jscEsc(i.nomeResp)}</span></div>` : ''}
+      ${i.nomeResp && i.nomeResp !== '\u2014' ? `<div class="detail-item"><span class="detail-item__label">Encarregado</span><span class="detail-item__val">${jscEsc(i.nomeResp)}${i.parentesco ? ' (' + jscEsc(i.parentesco) + ')' : ''}</span></div>` : ''}
       <div class="detail-item"><span class="detail-item__label">Contacto</span><span class="detail-item__val">${jscEsc(i.telefone)}</span></div>
       <div class="detail-item"><span class="detail-item__label">E-mail</span><span class="detail-item__val">${jscEsc(i.email)}</span></div>
       <div class="detail-item"><span class="detail-item__label">Data</span><span class="detail-item__val">${jscEsc(fmtDate(i.data))}</span></div>
       <div class="detail-item"><span class="detail-item__label">Estado</span><span class="detail-item__val">${statusBadge(i.estado)}</span></div>
+      ${i.nifAtleta ? `<div class="detail-item"><span class="detail-item__label">NIF</span><span class="detail-item__val">${jscEsc(i.nifAtleta)}</span></div>` : ''}
+      ${jscMorada(i) ? `<div class="detail-item"><span class="detail-item__label">Morada</span><span class="detail-item__val">${jscEsc(jscMorada(i))}</span></div>` : ''}
+      <div class="detail-item"><span class="detail-item__label">Consentimento RGPD</span><span class="detail-item__val">${i.consentimento ? 'Sim, declarado no formul\u00e1rio' : 'N\u00e3o registado'}</span></div>
+      ${i.experiencia ? `<div class="detail-item" style="grid-column:1/-1"><span class="detail-item__label">Experi\u00eancia anterior</span><span class="detail-item__val" style="white-space:pre-wrap">${jscEsc(i.experiencia)}</span></div>` : ''}
     </div>`,
     i.estado === 'Pendente' ? `
       <button class="btn-cancel" onclick="closeModal()">Fechar</button>
@@ -7460,6 +7474,27 @@ function _mapInscricaoServidor(item) {
     email:      item.email       || '—',
     data:       item.data        || new Date().toISOString().slice(0, 10),
     estado:     item.estado      || 'Pendente',
+
+    // ESTES OITO VINHAM DO SERVIDOR E MORRIAM AQUI.
+    //
+    // Esta funcao e uma lista branca: constroi um objecto novo e o que nao
+    // for nomeado desaparece. O formulario publico recolhe-os, o servidor
+    // grava-os, e o painel nunca os via — nao por estarem perdidos, mas por
+    // nunca terem chegado. Quem perguntasse "onde esta a experiencia
+    // anterior?" estava a olhar para um campo que existe na base de dados.
+    //
+    // Vao com '' e nao com um traco: assim a janela de detalhe decide se os
+    // mostra com um teste simples.
+    nifAtleta:    item.nifAtleta    || '',
+    parentesco:   item.parentesco   || '',
+    codigoPostal: item.codigoPostal || '',
+    rua:          item.rua          || '',
+    numero:       item.numero       || '',
+    localidade:   item.localidade   || '',
+    experiencia:  item.experiencia  || '',
+    // Booleano, e nao texto: a ausencia — inscricoes anteriores a este campo
+    // existir — e diferente de um "nao" declarado.
+    consentimento: item.consentimento === true,
   };
 }
 
