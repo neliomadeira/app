@@ -12,21 +12,10 @@
   }
 
   // ---- Envio via servidor PHP (mail.php) ------------------
-  async function sendViaServer(cfg, tipo, params) {
-    const res = await fetch(cfg.serverUrl, {
-      method:  'POST',
-      headers: {
-        'Content-Type':    'application/json',
-        'X-Secret-Token':  cfg.serverToken || '',
-      },
-      body: JSON.stringify({ _tipo: tipo, _token: cfg.serverToken || '', ...params }),
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Servidor devolveu erro');
-    return true;
-  }
+  // A sendViaServer() foi removida: nada a chamava depois de o modo
+  // servidor deixar de enviar daqui. Codigo morto que envia email a partir
+  // do browser e precisamente o que nao deve ficar a espera de ser religado.
 
-  // ---- Envio via EmailJS ----------------------------------
   function loadSDK(publicKey) {
     return new Promise((resolve, reject) => {
       if (window.emailjs) {
@@ -66,22 +55,20 @@
   window.sendEmail = async function(templateKey, params) {
     const cfg = getCfg();
     try {
-      // MODO SERVIDOR: QUEM ENVIA E O api/submit.php, e daqui nao sai nada.
+      // MODO SERVIDOR: QUEM ENVIA E O api/submit.php, E DAQUI NAO SAI NADA.
       //
-      // Isto tem de ser um return, e nao um if que deixa cair para o EmailJS
-      // em baixo. Sem ele, um site em modo servidor que ainda tivesse as
-      // chaves do EmailJS guardadas enviava DOIS avisos por cada inscricao:
-      // um do browser e outro do servidor. E o estado normal de quem muda de
-      // um para o outro sem apagar as chaves antigas.
+      // Sem condicoes. A primeira versao disto tinha o comentario certo e o
+      // codigo errado: deixava passar quando havia serverUrl, e so travava a
+      // queda para o EmailJS. Como o serverUrl nao e publicado aos
+      // visitantes, parecia resolvido — mas quem usa o PAINEL tem-no
+      // guardado no localStorage do seu proprio browser, e esse browser
+      // continuava a enviar por cima do que o servidor ja tinha enviado.
+      // Dois avisos por cada inscricao, e so para quem testa.
       //
-      // O serverUrl nao e publicado de proposito (ver JSC_PUBLICO_EMAIL no
-      // api/conteudo.php), por isso nem ha para onde enviar daqui — mas a
-      // decisao nao fica dependente disso.
-      if (cfg.mode === 'server') {
-        if (!cfg.serverUrl) return false;
-        const tipo = templateKey === 'tplInscricao' ? 'inscricao' : 'contacto';
-        return await sendViaServer(cfg, tipo, params);
-      }
+      // O envio pelo browser deixou de ter lugar neste modo: e o
+      // api/submit.php que envia, depois de gravar, com credenciais que o
+      // browser nunca ve. Nao ha aqui nada a decidir.
+      if (cfg.mode === 'server') return false;
       if (cfg.publicKey && cfg.serviceId) {
         return await sendViaEmailJS(cfg, templateKey, params);
       }
