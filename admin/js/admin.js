@@ -8720,7 +8720,12 @@ async function testarEmail() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Secret-Token': cfg.serverToken || '' },
         body: JSON.stringify({
-          _tipo: 'contacto', _token: cfg.serverToken || '',
+          // O _tipo 'teste' e a chave da porta do mail.php, que desde
+          // agora recusa 'inscricao' e 'contacto' — os dois tipos que um
+          // browser com o js/email.js antigo em cache ainda la envia, por
+          // cima do email que o api/submit.php ja mandou. Dai os duplicados.
+          // Este botao e o unico que tem de passar, e passa por aqui.
+          _tipo: 'teste', _token: cfg.serverToken || '',
           nome: 'Teste Admin', email: cfg.dest || 'admin@campinense.pt',
           telefone: '+351 000 000 000', assunto: 'Teste', mensagem: 'Email de teste do painel JSC.',
         }),
