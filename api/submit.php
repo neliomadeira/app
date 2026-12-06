@@ -38,6 +38,32 @@ if (!empty($dados['hp_website'])) {
     echo '{"ok":true}';
     exit;
 }
+
+// ---------------------------------------------------------------------
+// OS CAMPOS OBRIGATORIOS, VERIFICADOS AQUI E NAO SO NO BROWSER
+// ---------------------------------------------------------------------
+// Este endpoint aceitava {"tipo":"inscricao","dados":{}} e escrevia a linha
+// vazia na base de dados. A validacao existia so no inscricao.html, no
+// atributo required, e um atributo HTML nao e uma garantia: quem fale
+// directamente com este endereco nunca passou por ele.
+//
+// A lista esta no api/db.php, partilhada com o api/registos.php, e e a
+// mesma que o formulario ja exige. Ver la o porque de ser exactamente essa.
+//
+// VEM DEPOIS DO HONEYPOT de proposito: a um bot apanhado responde-se
+// "ok" e nao se lhe diz o que falhou. Quem for recusado aqui e porque
+// chegou por outro caminho que nao o formulario, e ai dizer o que falta e
+// util para quem esteja a integrar alguma coisa, e inofensivo — sao os
+// nomes dos campos do formulario publico, que qualquer pessoa ve.
+$faltam = jsc_registo_campos_em_falta($tipo, $dados);
+if ($faltam) {
+    http_response_code(400);
+    echo json_encode([
+        'ok'    => false,
+        'error' => 'faltam campos obrigatorios: ' . implode(', ', $faltam),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 unset($dados['hp_website']);
 
 // ---------------------------------------------------------------------

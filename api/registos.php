@@ -76,20 +76,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo '{"ok":false,"error":"faltam os dados"}';
             exit;
         }
-        // Os mesmos seis que o formulário público exige, menos os termos, que
-        // aqui são a declaração de consentimento, logo a seguir.
-        foreach (['nome', 'dataNasc', 'telefone', 'codigoPostal', 'rua'] as $campo) {
-            if (!isset($dados[$campo]) || trim((string)$dados[$campo]) === '') {
-                http_response_code(400);
-                echo json_encode(['ok' => false, 'error' => 'falta o campo obrigatorio: ' . $campo]);
-                exit;
-            }
-        }
-        // O consentimento é exigido aqui, e não só na interface: uma caixa que
-        // só o painel verifica não é uma garantia, é um lembrete.
-        if (empty($dados['consentimento'])) {
+        // A LISTA MUDOU-SE PARA O api/db.php, e passou a ser uma so.
+        //
+        // Estava aqui escrita à mão, e o api/submit.php — que recebe o
+        // formulário público e grava na mesma tabela — não tinha nenhuma.
+        // Duas portas para a mesma base de dados, uma com fechadura e outra
+        // sem. A regra de quem entra não pode depender da porta.
+        //
+        // O consentimento continua a ser exigido, e agora com um critério
+        // mais apertado do que o empty() que estava aqui: tem de ser um sim
+        // reconhecível. Ver o jsc_registo_campos_em_falta() no api/db.php.
+        $faltam = jsc_registo_campos_em_falta($tipo, $dados);
+        if ($faltam) {
             http_response_code(400);
-            echo '{"ok":false,"error":"falta a declaracao de consentimento do encarregado"}';
+            echo json_encode([
+                'ok'    => false,
+                'error' => 'faltam campos obrigatorios: ' . implode(', ', $faltam),
+            ], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
