@@ -202,7 +202,16 @@
   </defs></svg>
 <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
   <main class="not-found" id="main-content" tabindex="-1">
-    <img src="/images/logo.svg" alt="JS Campinense" class="not-found__logo" onerror="this.style.display='none'" />
+    <!-- O MESMO RECURSO QUE O RESTO DO SITE TEM, e que faltava aqui.
+         O index.html cai para o PNG quando o SVG não carrega; estas duas
+         páginas limitavam-se a esconder a imagem. Resultado: num
+         alojamento onde o SVG falhe, o site todo mostra o logótipo em PNG
+         sem ninguém notar, e só as páginas de erro aparecem sem ele — que
+         é precisamente o sítio onde mais falta faz mostrar de quem é a
+         página. Primeiro tenta-se o PNG; só se esse também falhar é que a
+         imagem desaparece, em vez de ficar o ícone de imagem partida. -->
+    <img src="/images/logo.svg" alt="JS Campinense" class="not-found__logo"
+         onerror="this.onerror=function(){this.style.display='none'};this.src='/images/logo.png'" />
     <div class="not-found__code">403</div>
     <h1 class="not-found__title">Acesso não permitido</h1>
     <div class="not-found__divider"></div>
