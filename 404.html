@@ -18,14 +18,14 @@
   <meta name="twitter:image" content="https://campinense.pt/images/logo.png" />
   <meta name="robots" content="noindex,nofollow" />
   <link rel="preload" as="image" href="/images/logo.svg" fetchpriority="high" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
   <!-- Fontes servidas deste alojamento (css/fontes.css). Antes vinham do
        serviço de fontes do Google por um <link> com media="print" e
        onload: se o pedido falhasse, o site caía todo para Arial, e o
        browser de cada visitante contactava um servidor de terceiros. -->
-  <link rel="preload" as="font" type="font/woff2" href="fonts/roboto-latin.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/bebas-neue-latin.woff2" crossorigin />
-  <link rel="stylesheet" href="css/fontes.css" />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/roboto-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/bebas-neue-latin.woff2" crossorigin />
+  <link rel="stylesheet" href="/css/fontes.css" />
   <meta name="theme-color" content="#001f4d" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -202,17 +202,17 @@
   </defs></svg>
 <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
   <main class="not-found" id="main-content" tabindex="-1">
-    <img src="images/logo.svg" alt="JS Campinense" class="not-found__logo" onerror="this.style.display='none'" />
+    <img src="/images/logo.svg" alt="JS Campinense" class="not-found__logo" onerror="this.style.display='none'" />
     <div class="not-found__code">404</div>
     <h1 class="not-found__title">Página não encontrada</h1>
     <div class="not-found__divider"></div>
     <p class="not-found__desc">A página que procura não existe ou foi movida. Utilize as ligações abaixo para regressar ao site.</p>
     <div class="not-found__links">
-      <a href="index.html" class="btn-home"><svg class="ico" aria-hidden="true" focusable="false"><use href="#ico-inicio"></use></svg> Início</a>
-      <a href="noticias.html" class="btn-ghost">Notícias</a>
-      <a href="formacao.html" class="btn-ghost">Formação</a>
-      <a href="agenda.html" class="btn-ghost">Agenda</a>
-      <a href="contacto.html" class="btn-ghost">Contacto</a>
+      <a href="/index.html" class="btn-home"><svg class="ico" aria-hidden="true" focusable="false"><use href="#ico-inicio"></use></svg> Início</a>
+      <a href="/noticias.html" class="btn-ghost">Notícias</a>
+      <a href="/formacao.html" class="btn-ghost">Formação</a>
+      <a href="/agenda.html" class="btn-ghost">Agenda</a>
+      <a href="/contacto.html" class="btn-ghost">Contacto</a>
     </div>
     <form class="not-found__search" onsubmit="doSearch(event)">
       <label for="searchInput" class="so-leitores">Pesquisar no site</label>
@@ -226,13 +226,13 @@
     function doSearch(e) {
       e.preventDefault();
       const q = document.getElementById('searchInput').value.trim();
-      if (q) window.location.href = 'pesquisa.html?q=' + encodeURIComponent(q);
+      if (q) window.location.href = '/pesquisa.html?q=' + encodeURIComponent(q);
     }
   </script>
-  <script src="js/html.js"></script>
-  <script src="js/cookie-consent.js" defer></script>
-  <script src="js/scroll-top.js" defer></script>
-  <script src="js/dark-mode.js" defer></script>
-  <script src="js/seo.js" defer></script>
+  <script src="/js/html.js"></script>
+  <script src="/js/cookie-consent.js" defer></script>
+  <script src="/js/scroll-top.js" defer></script>
+  <script src="/js/dark-mode.js" defer></script>
+  <script src="/js/seo.js" defer></script>
 </body>
 </html>

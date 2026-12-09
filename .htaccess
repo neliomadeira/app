@@ -33,6 +33,32 @@
 # Prevent directory listing
 Options -Indexes
 
+# ---------------------------------------------------------------------
+# PÁGINAS DE ERRO DO CLUBE, EM VEZ DAS DO APACHE
+# ---------------------------------------------------------------------
+# O 404.html existia desde sempre — está no precache do service worker e
+# tem uma guarda no api/geracao.php para não entrar no sitemap — mas NADA O
+# SERVIA: não havia ErrorDocument nenhum neste ficheiro. Quem escrevesse um
+# endereço errado levava a página branca do Apache, e quem batesse num
+# endereço bloqueado (o /scraper/, o /data/db.json, o /modelos/) levava um
+# "Forbidden" sem explicação, sem logótipo e sem caminho de volta.
+#
+# OS CAMINHOS DA PÁGINA DE ERRO TÊM DE SER ABSOLUTOS, e isto não é um
+# detalhe de estilo. Quando o Apache serve um ErrorDocument, o endereço no
+# browser CONTINUA A SER O PEDIDO: num 403 em /scraper/README.md, um
+# href="css/styles.css" resolve para /scraper/css/styles.css e não existe.
+# A página aparecia sem folha de estilos, sem logótipo e com todas as
+# ligações partidas — pior do que a do Apache. O 403.html e o 404.html
+# passaram os dois a ter os caminhos a começar por barra, por esta razão.
+#
+# O DESTINO NÃO PODE ESTAR BLOQUEADO. Se o ficheiro apontado aqui caísse
+# numa das regras de baixo, o Apache não o conseguiria servir, voltaria à
+# sua própria página e escreveria um erro de recursão no registo. Nenhum
+# dos dois é .md, .json nem nada do que a lista nega, e nenhum está dentro
+# de /scraper, /data, /modelos, /tools ou /api.
+ErrorDocument 403 /403.html
+ErrorDocument 404 /404.html
+
 # Block sensitive file types (data JSON, configs, dumps, documentação interna)
 #
 # O .md entrou nesta lista porque o AUDITORIA.md era servido inteiro — 118 KB

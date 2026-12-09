@@ -906,7 +906,7 @@ function jsc_blocos() {
                 }
                 // Nada que não deva ser indexado.
                 foreach (['/admin', '/api/', '/modelos/', '/manutencao.html',
-                          '/offline.html', '/404.html', '/pesquisa.html',
+                          '/offline.html', '/404.html', '/403.html', '/pesquisa.html',
                           '/atleta.html', '/modalidade.html', '/escalao.html'] as $fora) {
                     if (strpos($meio, $fora) !== false) {
                         $erros[] = "o sitemap não pode incluir $fora";
