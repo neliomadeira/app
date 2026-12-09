@@ -6969,6 +6969,7 @@ async function renderAdminUsers() {
           <span style="font-weight:400;color:#888">(${id} · ${jscEsc(nomes[u.perfil] ? nomes[u.perfil].nome : u.perfil)})</span>
         </span>
         <span style="display:flex;gap:4px;flex-shrink:0">
+          <button class="btn-sm" title="Alterar o nome e o perfil" data-editar-user="${id}">&#9998;</button>
           ${sou ? '' : `<button class="btn-sm" title="Repor a palavra-passe desta conta" data-repor-user="${id}">&#128273;</button>`}
           <button class="btn-sm" style="color:#c00" title="Remover conta" data-remover-user="${id}">&#x2715;</button>
         </span>
@@ -6988,6 +6989,22 @@ async function renderAdminUsers() {
           <button class="btn-sm" data-repor-cancelar="${id}">Cancelar</button>
         </div>
       </div>`}
+      <div data-editar-caixa="${id}" hidden style="display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0">
+        <p style="font-size:0.74rem;color:#888;margin:0">
+          A palavra-passe n&atilde;o &eacute; tocada e as sess&otilde;es abertas continuam v&aacute;lidas.
+          ${sou
+            ? 'Na sua pr&oacute;pria conta s&oacute; pode alterar o nome: despromover-se a si mesmo fechava-o fora da gest&atilde;o de contas.'
+            : 'O perfil novo vale no pedido seguinte. Se esta pessoa tiver o painel aberto, os menus dela s&oacute; mudam quando recarregar a p&aacute;gina — mas o servidor j&aacute; lhe recusa o que deixou de poder fazer.'}
+        </p>
+        <input class="form-input" type="text" maxlength="60" data-editar-nome="${id}" value="${jscEsc(u.nome)}" placeholder="Nome a mostrar" />
+        ${sou ? '' : `<select class="form-input" data-editar-perfil="${id}" data-perfil-atual="${jscEsc(u.perfil)}">
+          ${Object.keys(nomes).map(k => `<option value="${jscEsc(k)}"${k === u.perfil ? ' selected' : ''}>${jscEsc(nomes[k].nome)}</option>`).join('')}
+        </select>`}
+        <div style="display:flex;gap:6px">
+          <button class="btn-sm" data-editar-ok="${id}">Guardar</button>
+          <button class="btn-sm" data-editar-cancelar="${id}">Cancelar</button>
+        </div>
+      </div>
     </div>`;
   }).join('');
 
@@ -7021,7 +7038,66 @@ async function renderAdminUsers() {
   el.querySelectorAll('[data-repor-ok]').forEach(b => {
     b.addEventListener('click', () => reporPasswordUser(b.getAttribute('data-repor-ok'), el));
   });
+
+  const caixaEditar = (u) => el.querySelector('[data-editar-caixa="' + CSS.escape(u) + '"]');
+  el.querySelectorAll('[data-editar-user]').forEach(b => {
+    b.addEventListener('click', () => {
+      const u = b.getAttribute('data-editar-user');
+      const c = caixaEditar(u);
+      if (!c) return;
+      c.hidden = !c.hidden;
+      if (!c.hidden) {
+        const campo = el.querySelector('[data-editar-nome="' + CSS.escape(u) + '"]');
+        if (campo) campo.focus();
+      }
+    });
+  });
+  el.querySelectorAll('[data-editar-cancelar]').forEach(b => {
+    // Cancelar volta a desenhar a lista: assim os campos regressam ao que o
+    // servidor tem, e nao ao que ficou escrito na caixa.
+    b.addEventListener('click', () => renderAdminUsers());
+  });
+  el.querySelectorAll('[data-editar-ok]').forEach(b => {
+    b.addEventListener('click', () => editarAdminUser(b.getAttribute('data-editar-ok'), el));
+  });
 }
+
+// Alterar o nome a mostrar e o perfil de uma conta, sem a apagar.
+//
+// Ate aqui o unico caminho para mudar um perfil era apagar a conta e criar
+// outra: perdia-se a data de criacao e obrigava-se a pessoa a uma palavra-passe
+// nova sem razao nenhuma. Isto nao toca na palavra-passe nem fecha sessoes.
+//
+// O servidor valida tudo outra vez. O que esta aqui so evita uma ida ao
+// servidor para dizer o que ja se sabe daqui.
+window.editarAdminUser = async function (utilizador, el) {
+  const raiz = el || document.getElementById('adminUsersList');
+  if (!raiz) return;
+  const campoNome   = raiz.querySelector('[data-editar-nome="' + CSS.escape(utilizador) + '"]');
+  const campoPerfil = raiz.querySelector('[data-editar-perfil="' + CSS.escape(utilizador) + '"]');
+  const nome   = campoNome ? campoNome.value : '';
+  const perfil = campoPerfil ? campoPerfil.value : '';
+
+  // A confirmacao so aparece quando o perfil muda de facto. Corrigir um nome
+  // mal escrito nao merece uma caixa de dialogo; mudar as permissoes de
+  // alguem merece.
+  if (campoPerfil && campoPerfil.dataset.perfilAtual !== undefined
+      && perfil !== campoPerfil.dataset.perfilAtual) {
+    const nomePerfil = campoPerfil.options[campoPerfil.selectedIndex]
+      ? campoPerfil.options[campoPerfil.selectedIndex].text : perfil;
+    if (!confirm('Passar a conta "' + utilizador + '" para o perfil ' + nomePerfil + '?'
+      + '\n\nAs permissoes mudam no pedido seguinte. A palavra-passe nao e alterada.')) return;
+  }
+
+  const corpo = { utilizador, nome };
+  if (campoPerfil) corpo.perfil = perfil;
+
+  const r = await apiAuth('editar-utilizador', corpo)
+    .catch(() => ({ ok: false, error: 'Sem ligação ao servidor.' }));
+  if (!r.ok) { showToast(r.error || 'Não foi possível alterar.', 'red'); return; }
+  renderAdminUsers();
+  showToast(r.alterado === false ? 'Nada a alterar.' : '\u2713 Conta alterada.', r.alterado === false ? 'blue' : 'green');
+};
 
 // Repor a palavra-passe de OUTRA conta. O servidor valida tudo outra vez —
 // isto aqui só evita uma ida ao servidor para dizer o que já se sabe daqui.
