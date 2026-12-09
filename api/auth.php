@@ -46,6 +46,51 @@ function jsc_normalizar_utilizador($u) {
     return preg_match('/^[A-Za-z0-9._-]{3,32}$/', $u) ? $u : null;
 }
 
+// Porque é que o nome não serve — e não só "não serve".
+//
+// A mensagem era "Nome de utilizador inválido." e mais nada. Quem escrevia
+// "José" ficava a olhar: o nome parece-lhe perfeitamente válido, e é — só
+// que o acento não entra, e ninguém lho dizia. O mesmo com um espaço, com
+// um nome de duas letras, ou com um endereço de email colado ao campo, que
+// é o engano mais comum de todos.
+//
+// A REGRA NÃO MUDA, e isso é de propósito. O nome de utilizador entra em
+// comparações, em nomes de ficheiro de sessão e em registos: alargá-lo a
+// acentos obrigaria a normalizar o Unicode em todo o lado onde hoje se
+// compara com strcasecmp, e duas formas da mesma letra passariam a ser duas
+// contas diferentes com o mesmo aspecto. O que muda é a explicação.
+//
+// Devolve null quando está bom, ou a frase a mostrar.
+function jsc_erro_utilizador($cru) {
+    $u = trim((string)$cru);
+    $regra = 'São permitidos letras sem acentos, algarismos, ponto, hífen e underscore.';
+
+    if ($u === '') return 'Indique um nome de utilizador.';
+
+    // Os caracteres que não entram, nomeados um a um. É isto que faltava:
+    // dizer QUAL é o caractere que está a impedir, e não que "há" um.
+    $letras = preg_split('//u', $u, -1, PREG_SPLIT_NO_EMPTY);
+    if ($letras === false) return 'Nome de utilizador inválido. ' . $regra;
+    $maus = [];
+    foreach ($letras as $c) {
+        if (preg_match('/^[A-Za-z0-9._-]$/', $c)) continue;
+        $nome = $c === ' ' ? 'espaço' : '«' . $c . '»';
+        if (!in_array($nome, $maus, true)) $maus[] = $nome;
+        if (count($maus) === 4) { $maus[] = '…'; break; }
+    }
+    if ($maus) {
+        return 'O nome de utilizador não pode ter ' . implode(', ', $maus) . '. ' . $regra;
+    }
+
+    // Só depois o comprimento: quem escreveu "zé" tem dois problemas, e o
+    // acento é o que interessa ouvir primeiro.
+    $n = function_exists('mb_strlen') ? mb_strlen($u, 'UTF-8') : strlen($u);
+    if ($n < 3)  return 'O nome de utilizador precisa de pelo menos 3 caracteres — este tem ' . $n . '.';
+    if ($n > 32) return 'O nome de utilizador não pode passar de 32 caracteres — este tem ' . $n . '.';
+
+    return null;
+}
+
 $acao   = isset($_GET['acao']) ? $_GET['acao'] : '';
 $metodo = $_SERVER['REQUEST_METHOD'];
 
@@ -90,7 +135,7 @@ if ($acao === 'criar-primeiro') {
     $user = jsc_normalizar_utilizador(isset($b['utilizador']) ? $b['utilizador'] : '');
     $pass = isset($b['password']) ? (string)$b['password'] : '';
     $nome = trim(isset($b['nome']) ? (string)$b['nome'] : '');
-    if (!$user) jsc_responder(['ok' => false, 'error' => 'Nome de utilizador inválido (3 a 32 letras, algarismos, ponto, hífen ou underscore).'], 400);
+    if (!$user) jsc_responder(['ok' => false, 'error' => jsc_erro_utilizador(isset($b['utilizador']) ? $b['utilizador'] : '')], 400);
     $erro = jsc_validar_password($pass);
     if ($erro) jsc_responder(['ok' => false, 'error' => $erro], 400);
 
@@ -248,7 +293,7 @@ if ($acao === 'criar-utilizador') {
     $pass   = isset($b['password']) ? (string)$b['password'] : '';
     $nome   = trim(isset($b['nome']) ? (string)$b['nome'] : '');
     $perfil = isset($b['perfil']) ? (string)$b['perfil'] : '';
-    if (!$user) jsc_responder(['ok' => false, 'error' => 'Nome de utilizador inválido.'], 400);
+    if (!$user) jsc_responder(['ok' => false, 'error' => jsc_erro_utilizador(isset($b['utilizador']) ? $b['utilizador'] : '')], 400);
     if (!isset(jsc_perfis()[$perfil])) jsc_responder(['ok' => false, 'error' => 'Perfil desconhecido.'], 400);
     $erro = jsc_validar_password($pass);
     if ($erro) jsc_responder(['ok' => false, 'error' => $erro], 400);
