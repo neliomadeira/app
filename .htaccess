@@ -56,6 +56,34 @@ Options -Indexes
 # sua própria página e escreveria um erro de recursão no registo. Nenhum
 # dos dois é .md, .json nem nada do que a lista nega, e nenhum está dentro
 # de /scraper, /data, /modelos, /tools ou /api.
+#
+# ====================================================================
+# ESTAS DUAS LINHAS NÃO FAZEM NADA NESTE ALOJAMENTO. MEDIDO.
+# ====================================================================
+# Instaladas no servidor, o resultado foi: qualquer endereço inexistente
+# responde 403 "You don't have permission" — não 404 — e acrescenta "a 403
+# Forbidden error was encountered while trying to use an ErrorDocument to
+# handle the request". Ou seja, o servidor tenta usar a página e recusa o
+# seu próprio pedido interno.
+#
+# O que se descartou, um a um, antes de concluir isto: as páginas existem
+# e são servidas sem problema quando pedidas pelo nome (/403.html e
+# /404.html abrem as duas); as permissões estão correctas; nenhuma regra
+# deste ficheiro nem dos outros sete .htaccess do projecto as nega; e o
+# registo de erros do cPanel — que REGISTA recusas, as dos robôs no site
+# antigo estão lá com AH01630 — não escreve nada quando isto acontece. Logo
+# o 403 não vem do site: vem de uma camada do alojamento.
+#
+# O QUE FUNCIONA, e é o que está em uso: a convenção do cPanel, que são
+# ficheiros .shtml com o número do erro na raiz. Com o 403.shtml e o
+# 404.shtml lá postos, as páginas passaram a aparecer. São cópias exactas
+# das .html, e a bateria tem uma verificação que impede as duas de
+# divergirem.
+#
+# Ficam na mesma. Não causam regressão — a notícia inexistente servida pelo
+# api/noticia.php continua a responder como sempre, verificado no servidor —
+# e no dia em que o alojamento as passe a respeitar, apontam para o sítio
+# certo.
 ErrorDocument 403 /403.html
 ErrorDocument 404 /404.html
 

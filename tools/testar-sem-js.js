@@ -11885,10 +11885,11 @@ async function testarAdminHistoria(browser, url) {
           + '</loc>\\s*<lastmod>' + n.data + '</lastmod>').test(sm)),
         JSON.stringify([...mods].slice(0, 5)));
       const proibidos = ['/admin', '/api/', '/modelos/', '/manutencao.html', '/offline.html',
-                         '/404.html', '/pesquisa.html', '/atleta.html',
+                         '/404.html', '/403.html', '/404.shtml', '/403.shtml',
+                         '/pesquisa.html', '/atleta.html',
                          '/modalidade.html', '/escalao.html']
         .filter((x) => sm.includes(x));
-      verificar('sitemap: não inclui admin, api, modelos, manutenção, offline, 404, pesquisa, atleta, modalidade nem escalão',
+      verificar('sitemap: não inclui admin, api, modelos, manutenção, offline, as páginas de erro, pesquisa, atleta, modalidade nem escalão',
         proibidos.length === 0, 'encontrados: ' + proibidos.join(', '));
       const rb = fs.readFileSync(path.join(raiz, 'robots.txt'), 'utf8');
       verificar('robots: cobre o scraper e a documentação interna',
@@ -11896,6 +11897,35 @@ async function testarAdminHistoria(browser, url) {
         && /Sitemap: https:\/\/campinense\.pt\/sitemap\.xml/.test(rb));
       verificar('robots: não bloqueia a pesquisa, para o motor poder ler o noindex',
         !/Disallow: \/pesquisa\.html/.test(rb));
+
+      // ---- As páginas de erro existem duas vezes, e têm de ser iguais ----
+      //
+      // Medido no alojamento: este servidor IGNORA as directivas ErrorDocument
+      // do .htaccess — devolve 403 a qualquer endereço inexistente e acrescenta
+      // "a 403 Forbidden error was encountered while trying to use an
+      // ErrorDocument". O que ele respeita é a convenção do cPanel, que são
+      // ficheiros .shtml com o número do erro na raiz do site. Com o
+      // 403.shtml e o 404.shtml lá postos, as páginas passaram a aparecer.
+      //
+      // Daí haver duas cópias de cada página. É exactamente o arranjo que este
+      // projecto recusa em todo o lado — duas cópias divergem, e a que ficar
+      // para trás é a que o visitante vê, porque a .shtml é a que o servidor
+      // serve nos erros e a .html é a que qualquer pessoa vê se a abrir pelo
+      // nome. Como não há passo de compilação onde gerar uma a partir da
+      // outra, a divergência é travada aqui: se alguém corrigir uma e
+      // esquecer a outra, esta verificação acusa.
+      for (const par of [['403.html', '403.shtml'], ['404.html', '404.shtml']]) {
+        const [a, b] = par;
+        const fa = path.join(raiz, a);
+        const fb = path.join(raiz, b);
+        const existem = fs.existsSync(fa) && fs.existsSync(fb);
+        verificar(`páginas de erro: o ${a} e o ${b} existem os dois`, existem);
+        if (existem) {
+          verificar(`páginas de erro: o ${b} é igual ao ${a} byte a byte`,
+            Buffer.compare(fs.readFileSync(fa), fs.readFileSync(fb)) === 0,
+            'as duas cópias divergiram — corrija a que ficou para trás');
+        }
+      }
     }
 
     // Base institucional vazia: nada de elementos, ligações ou propriedades vazias.
