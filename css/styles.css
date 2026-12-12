@@ -51,9 +51,9 @@
   --gray-light: #f5f7fa;
   --white: #ffffff;
 
-  /* O emblema do cabeçalho. Ver a nota junto à regra .logo__img. */
-  --logo-cabecalho: 58px;
-  --logo-cabecalho-pequeno: 36px;
+  /* O emblema. Ver a nota junto à regra .logo__img. */
+  --logo-cabecalho: 68px;
+  --logo-rodape: 36px;
   --black: #111827;
   --font-display: 'Bebas Neue', sans-serif;
   --font-body: 'Roboto', sans-serif;
@@ -291,9 +291,11 @@ ul { list-style: none; }
    outras fichas do sítio, por duas razões: muda-se num sítio só, e fica à
    vista de quem procure "logo" nas variáveis em vez de nas regras.
 
-   É o mesmo emblema a dois tamanhos: o do cabeçalho normal e o da versão
-   pequena, que é usada quando o cabeçalho encolhe. Mexer num não mexe no
-   outro, de propósito — as proporções entre os dois já foram escolhidas.
+   São dois sítios diferentes, não dois estados do mesmo: o cabeçalho, em
+   cima, e o rodapé, em baixo. (O comentário que aqui estava dizia que o
+   segundo era o cabeçalho encolhido — não é: o logo__img--small aparece
+   dentro do <footer>, nas 17 páginas. Corrigido depois de o ir ver.)
+   Mexer num não mexe no outro, de propósito.
 
    O emblema novo é ALTO E ESTREITO (1612x1882, por causa da águia). Com
    object-fit: contain dentro de uma caixa quadrada, é a altura que manda:
@@ -308,8 +310,8 @@ ul { list-style: none; }
 }
 
 .logo__img--small {
-  width: var(--logo-cabecalho-pequeno);
-  height: var(--logo-cabecalho-pequeno);
+  width: var(--logo-rodape);
+  height: var(--logo-rodape);
 }
 
 .logo__text {
