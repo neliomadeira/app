@@ -50,6 +50,10 @@
   --gray-mid: #666666;
   --gray-light: #f5f7fa;
   --white: #ffffff;
+
+  /* O emblema do cabeçalho. Ver a nota junto à regra .logo__img. */
+  --logo-cabecalho: 58px;
+  --logo-cabecalho-pequeno: 36px;
   --black: #111827;
   --font-display: 'Bebas Neue', sans-serif;
   --font-body: 'Roboto', sans-serif;
@@ -279,17 +283,33 @@ ul { list-style: none; }
   gap: 12px;
 }
 
+/* ---------------------------------------------------------------
+   O TAMANHO DO EMBLEMA NO CABEÇALHO VIVE NUMA VARIÁVEL
+   ---------------------------------------------------------------
+   Estava escrito em número aqui, e afinar o emblema obrigava a procurar
+   esta regra no meio da folha de estilos. Passou a sair do :root, com as
+   outras fichas do sítio, por duas razões: muda-se num sítio só, e fica à
+   vista de quem procure "logo" nas variáveis em vez de nas regras.
+
+   É o mesmo emblema a dois tamanhos: o do cabeçalho normal e o da versão
+   pequena, que é usada quando o cabeçalho encolhe. Mexer num não mexe no
+   outro, de propósito — as proporções entre os dois já foram escolhidas.
+
+   O emblema novo é ALTO E ESTREITO (1612x1882, por causa da águia). Com
+   object-fit: contain dentro de uma caixa quadrada, é a altura que manda:
+   a 58px o emblema desenha-se com 58 de alto e cerca de 50 de largo, e
+   sobra espaço dos lados. Aumentar este número aumenta os dois. */
 .logo__img {
-  width: 58px;
-  height: 58px;
+  width: var(--logo-cabecalho);
+  height: var(--logo-cabecalho);
   object-fit: contain;
   flex-shrink: 0;
   filter: drop-shadow(0 1px 3px rgba(0,0,0,0.25));
 }
 
 .logo__img--small {
-  width: 36px;
-  height: 36px;
+  width: var(--logo-cabecalho-pequeno);
+  height: var(--logo-cabecalho-pequeno);
 }
 
 .logo__text {
