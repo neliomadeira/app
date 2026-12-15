@@ -425,7 +425,14 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .map(a => {
           const n = new Date(a.dataNascimento + 'T00:00:00');
-          return { ...a, _dia: n.getDate(), _idade: hoje.getFullYear() - n.getFullYear(), _hoje: n.getDate() === dia };
+          // O _passou distingue o aniversario que JA FOI este mes do que
+          // ainda vem. Sem ele, o cartao do dia 13 lido no dia 15 dizia "faz
+          // 17 anos" — como se estivesse para vir. O numero estava certo nos
+          // dois casos: e a idade que a pessoa faz este ano, e portanto a que
+          // ja fez se o dia passou e a que vai fazer se ainda nao. Era so o
+          // verbo que mentia.
+          return { ...a, _dia: n.getDate(), _idade: hoje.getFullYear() - n.getFullYear(),
+                   _hoje: n.getDate() === dia, _passou: n.getDate() < dia };
         })
         .sort((a, b) => (b._hoje - a._hoje) || (a._dia - b._dia));
 
@@ -443,7 +450,9 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('aniversariosLista').innerHTML = lista.map(a => {
         const detalhe = a._hoje
           ? `faz ${jscEsc(a._idade)} anos <strong>hoje</strong> 🎉`
-          : `dia ${jscEsc(a._dia)} &middot; faz ${jscEsc(a._idade)} anos`;
+          : a._passou
+            ? `dia ${jscEsc(a._dia)} &middot; fez ${jscEsc(a._idade)} anos`
+            : `dia ${jscEsc(a._dia)} &middot; faz ${jscEsc(a._idade)} anos`;
         const avatar = a.foto
           ? `<img src="${jscEscUrl(a.foto)}" alt="" class="birthday__foto" loading="lazy"
                onerror="this.outerHTML='<div class=&quot;birthday__icon&quot;>🎂</div>'">`
