@@ -11898,6 +11898,37 @@ async function testarAdminHistoria(browser, url) {
       verificar('robots: não bloqueia a pesquisa, para o motor poder ler o noindex',
         !/Disallow: \/pesquisa\.html/.test(rb));
 
+      // ---- O bloco de aniversários não volta ----------------------------
+      //
+      // Foi retirado da página inicial, e a razão está escrita no js/main.js:
+      // a data de nascimento não é publicada, por isso o bloco só se enchia
+      // com uma cópia antiga guardada no browser de quem tinha usado o
+      // painel — e mostrava, num site público, datas de menores que já não
+      // correspondiam ao painel e que publicar não corrigia.
+      //
+      // Isto está aqui porque a decisão já tinha sido tomada uma vez, para as
+      // páginas de escalão, e ficou a meio: o bloco igual da página inicial
+      // sobreviveu mais de um ano. Uma decisão que depende de alguém se
+      // lembrar não é uma decisão; é um adiamento.
+      for (const [ficheiro, agulha] of [
+        ['index.html', 'aniversariosSection'],
+        ['index.html', 'birthday__'],
+        ['js/main.js', 'renderAniversarios()'],
+        ['css/styles.css', '.birthday__'],
+      ]) {
+        const caminho = path.join(raiz, ficheiro);
+        const texto = fs.existsSync(caminho) ? fs.readFileSync(caminho, 'utf8') : '';
+        // O comentário que explica a remoção pode nomear o que foi retirado;
+        // o que não pode é haver marcação, código ou regras a sério.
+        const semComentarios = texto
+          .replace(/<!--[\s\S]*?-->/g, '')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/^\s*\/\/.*$/gm, '');
+        verificar(`aniversários: o ${ficheiro} não traz "${agulha}" de volta`,
+          !semComentarios.includes(agulha),
+          'reapareceu fora de comentário');
+      }
+
       // ---- As páginas de erro existem duas vezes, e têm de ser iguais ----
       //
       // Medido no alojamento: este servidor IGNORA as directivas ErrorDocument

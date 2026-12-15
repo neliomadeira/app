@@ -391,12 +391,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   renderNoticias();
-  renderAniversarios();
 
   // Re-render when admin saves in another tab
   window.addEventListener('storage', (e) => {
     if (e.key === 'jsc_noticias') renderNoticias();
-    if (e.key === 'db_atletas')   renderAniversarios();
   });
   window.addEventListener('storage', (e) => {
     if (e.key === 'site_aviso') location.reload();
@@ -405,70 +403,40 @@ document.addEventListener('DOMContentLoaded', () => {
   // Re-render após sincronização com o servidor
   document.addEventListener('jsc:synced', () => {
     renderNoticias();
-    renderAniversarios();
   });
 
-  // Aniversariantes do mês (os de hoje aparecem primeiro, destacados)
-  function renderAniversarios() {
-    try {
-      const atletas = JSON.parse(localStorage.getItem('db_atletas') || '[]');
-      const hoje    = new Date();
-      const dia     = hoje.getDate();
-      const mes     = hoje.getMonth(); // 0-11
-      const MESES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  // ====================================================================
+  // O BLOCO DE ANIVERSÁRIOS SAIU DAQUI, E NÃO DEVE VOLTAR ASSIM
+  // ====================================================================
+  // Existia aqui uma renderAniversarios() que lia o db_atletas do
+  // localStorage, filtrava quem fazia anos no mês corrente e escrevia um
+  // cartão por pessoa, com nome, escalão, fotografia, dia do mês e idade.
+  //
+  // Porque saiu, e a razão não é de gosto:
+  //
+  // A DATA DE NASCIMENTO NÃO É PUBLICADA. A projecção pública dos atletas
+  // deixa passar id, nome, numero, posicao, escalao, estado e foto — e mais
+  // nada. A bateria verifica isso a cada corrida ("o campo dataNascimento
+  // nunca aparece"). Logo o servidor nunca manda datas, e este bloco não
+  // tinha com que se encher num visitante.
+  //
+  // Mas enchia-se à mesma em quem já tinha usado o painel nesse browser, ou
+  // sincronizado antes de o campo sair da publicação: ficava lá uma cópia
+  // antiga, congelada. Resultado medido e reportado: o painel mostrava uma
+  // data e a página inicial mostrava outra, com os dígitos trocados, e
+  // publicar não corrigia nada — porque o que estava errado não vinha do
+  // servidor.
+  //
+  // São dados pessoais de menores, num site público, desactualizados e sem
+  // maneira de os actualizar. É a mesma razão que já tinha tirado o bloco
+  // igual das páginas de escalão — ver a nota no js/escalao.js. Aquela
+  // decisão ficou a meio; esta fecha-a.
+  //
+  // Se um dia se quiser mesmo publicar aniversários, não é por aqui: tem de
+  // começar na projecção pública, com uma decisão explícita sobre que campos
+  // saem e de quem — e os menores não são o sítio por onde começar.
+  // ====================================================================
 
-      const lista = atletas
-        .filter(a => {
-          if (!a.dataNascimento || a.estado === 'Inactivo') return false;
-          const n = new Date(a.dataNascimento + 'T00:00:00');
-          return n.getMonth() === mes;
-        })
-        .map(a => {
-          const n = new Date(a.dataNascimento + 'T00:00:00');
-          // O _passou distingue o aniversario que JA FOI este mes do que
-          // ainda vem. Sem ele, o cartao do dia 13 lido no dia 15 dizia "faz
-          // 17 anos" — como se estivesse para vir. O numero estava certo nos
-          // dois casos: e a idade que a pessoa faz este ano, e portanto a que
-          // ja fez se o dia passou e a que vai fazer se ainda nao. Era so o
-          // verbo que mentia.
-          return { ...a, _dia: n.getDate(), _idade: hoje.getFullYear() - n.getFullYear(),
-                   _hoje: n.getDate() === dia, _passou: n.getDate() < dia };
-        })
-        .sort((a, b) => (b._hoje - a._hoje) || (a._dia - b._dia));
-
-      const section = document.getElementById('aniversariosSection');
-      if (!section) return;
-
-      if (!lista.length) { section.style.display = 'none'; return; }
-
-      const tag   = section.querySelector('.section__tag');
-      const title = section.querySelector('.section__title');
-      if (tag)   tag.textContent   = MESES_PT[mes];
-      if (title) title.textContent = 'Aniversariantes do Mês';
-
-      section.style.display = '';
-      document.getElementById('aniversariosLista').innerHTML = lista.map(a => {
-        const detalhe = a._hoje
-          ? `faz ${jscEsc(a._idade)} anos <strong>hoje</strong> 🎉`
-          : a._passou
-            ? `dia ${jscEsc(a._dia)} &middot; fez ${jscEsc(a._idade)} anos`
-            : `dia ${jscEsc(a._dia)} &middot; faz ${jscEsc(a._idade)} anos`;
-        const avatar = a.foto
-          ? `<img src="${jscEscUrl(a.foto)}" alt="" class="birthday__foto" loading="lazy"
-               onerror="this.outerHTML='<div class=&quot;birthday__icon&quot;>🎂</div>'">`
-          : `<div class="birthday__icon">🎂</div>`;
-        return `
-          <div class="birthday__card${jscEsc(a._hoje ? ' birthday__card--today' : '')}">
-            ${avatar}
-            <div class="birthday__info">
-              <strong class="birthday__nome">${jscEsc(a.nome)}</strong>
-              ${a.escalao ? `<span class="birthday__escalao">${jscEsc(a.escalao)}</span>` : ''}
-              <span class="birthday__detalhe">${detalhe}</span>
-            </div>
-          </div>`;
-      }).join('');
-    } catch(e) {}
-  }
 
   // Escalões
   //
