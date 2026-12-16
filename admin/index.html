@@ -1630,53 +1630,25 @@
             <div class="card-header"><h3>&#9993; Configuração de Email</h3></div>
             <div style="padding:16px;display:grid;gap:14px">
 
-              <!-- Modo selector -->
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                <label style="display:flex;align-items:center;gap:8px;padding:12px;border:2px solid #003B8E;border-radius:8px;cursor:pointer;background:#e8f0fe;font-size:13px;font-weight:700;color:#003B8E">
-                  <input type="radio" name="emailMode" id="modeEmailJS" value="emailjs" checked style="accent-color:#003B8E" />
-                  &#9729; EmailJS (sem servidor)
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;padding:12px;border:2px solid #ddd;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;color:#555" id="modeLabelServer">
-                  <input type="radio" name="emailMode" id="modeServer" value="server" style="accent-color:#003B8E" />
-                  &#127757; Servidor PHP (SMTP)
-                </label>
-              </div>
+              <!-- O SELECTOR DE MODO SAIU: ja so ha um modo.
+                   O EmailJS foi retirado — era um segundo sistema de envio de
+                   email a viver no browser, e e essa classe de coisa que da
+                   emails duplicados. Quem envia e o servidor, sempre.
+                   O campo fica escondido porque o guardarEmailConfig() ainda
+                   grava um 'mode', e o js/sync.js e o api/conteudo.php contam
+                   com essa chave existir. -->
+              <input type="radio" name="emailMode" id="modeServer" value="server" checked hidden />
 
               <div class="modal-field">
                 <label class="form-label">Email de destino (recebe as mensagens)</label>
                 <input class="form-input" type="email" id="cfgEmailDest" placeholder="clube@email.pt" />
               </div>
 
-              <!-- ── EMAILJS ── -->
-              <div id="panelEmailJS">
-                <div style="background:#e8f4fd;border-left:4px solid #003B8E;border-radius:6px;padding:11px 14px;font-size:12px;color:#333;line-height:1.6;margin-bottom:12px">
-                  <strong>Conta gratuita em emailjs.com</strong> (200 emails/mês) · Não precisa de servidor
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                  <div class="modal-field">
-                    <label class="form-label">Public Key</label>
-                    <input class="form-input" type="text" id="cfgEmailPublicKey" placeholder="user_xxxxxxxxxxxx" autocomplete="off" />
-                  </div>
-                  <div class="modal-field">
-                    <label class="form-label">Service ID</label>
-                    <input class="form-input" type="text" id="cfgEmailServiceId" placeholder="service_xxxxxxx" />
-                  </div>
-                </div>
-                <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 6px">Templates EmailJS</div>
-                <div class="modal-field">
-                  <label class="form-label">Template — Contacto</label>
-                  <input class="form-input" type="text" id="cfgEmailTplContacto" placeholder="template_xxxxxxx" />
-                  <small style="color:#aaa;font-size:10px;margin-top:3px;display:block">Variáveis: {{nome}} {{email}} {{telefone}} {{assunto}} {{mensagem}}</small>
-                </div>
-                <div class="modal-field">
-                  <label class="form-label">Template — Inscrição</label>
-                  <input class="form-input" type="text" id="cfgEmailTplInscricao" placeholder="template_xxxxxxx" />
-                  <small style="color:#aaa;font-size:10px;margin-top:3px;display:block">Variáveis: {{nome}} {{modalidade}} {{escalao}} {{nivel}} {{telefone}} {{email_resp}}</small>
-                </div>
-              </div>
-
+              <!-- O painel do EmailJS saiu daqui: a Public Key, o Service ID e
+                   os dois modelos. Ver a nota no admin/js/admin.js, junto ao
+                   sitio onde vivia a loadEmailJS(). -->
               <!-- ── SERVIDOR PHP ── -->
-              <div id="panelServer" style="display:none">
+              <div id="panelServer">
                 <div style="background:#fff8e1;border-left:4px solid #ffc107;border-radius:6px;padding:11px 14px;font-size:12px;color:#333;line-height:1.6;margin-bottom:12px">
                   Neste modo <strong>quem envia é o servidor</strong>, quando alguém submete um formulário.
                   O browser de quem visita o site deixa de enviar email e não vê credencial nenhuma.<br><br>

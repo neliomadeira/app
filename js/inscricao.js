@@ -255,22 +255,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Antes o resultado era deitado fora com um .catch(() => {}). Saber se o
     // email saiu é o que permite distinguir "o clube não recebeu nada" de
     // "o clube recebeu por email mas não ficou registado".
-    let emailOk = false;
-    const temEmail = typeof emailConfigured === 'function' ? emailConfigured() : false;
-    if (typeof sendEmail === 'function') {
-      try {
-        emailOk = await sendEmail('tplInscricao', {
-          nome:       insc.nome,
-          modalidade: insc.modalidade,
-          escalao:    insc.escalao || '—',
-          nivel:      insc.nivel   || '—',
-          posicao:    insc.posicao || '—',
-          telefone:   insc.telefone,
-          email_resp: insc.email,
-          data:       insc.data,
-        }) === true;
-      } catch (_) { emailOk = false; }
-    }
+    // O BROWSER JA NAO ENVIA EMAIL NENHUM, e por isso nao ha nada a saber
+    // aqui sobre o envio.
+    //
+    // Havia um emailOk, com uma chamada ao sendEmail() e um ramo mais abaixo
+    // que dizia ao visitante "a inscricao seguiu por email para o clube, mas
+    // nao ficou registada". Esse ramo so podia ser verdade enquanto a pagina
+    // tivesse um caminho proprio para enviar. Deixou de ter: quem envia e o
+    // api/submit.php, no servidor, depois de gravar — e se a gravacao falha,
+    // nao ha email nenhum a caminho do clube.
+    //
+    // Manter a frase seria dizer ao pai de uma crianca que a inscricao chegou
+    // ao clube quando nao chegou a lado nenhum. Saiu com o resto.
 
     repor(btn);
 
@@ -293,18 +289,13 @@ document.addEventListener('DOMContentLoaded', () => {
       mostrar('aviso', 'A liga\u00e7\u00e3o falhou a meio e n\u00e3o conseguimos confirmar se a '
         + 'inscri\u00e7\u00e3o ficou registada. Os seus dados continuam preenchidos. '
         + 'Antes de enviar outra vez, contacte-nos para n\u00e3o ficar duplicada.');
-    } else if (emailOk) {
-      mostrar('aviso', 'A inscri\u00e7\u00e3o seguiu por email para o clube, mas n\u00e3o ficou '
-        + 'registada no sistema. Guarde esta p\u00e1gina e, se n\u00e3o tiver resposta nossa '
-        + 'em 48 horas, contacte-nos.');
     } else {
       mostrar('erro', 'N\u00e3o foi poss\u00edvel enviar a inscri\u00e7\u00e3o. Os seus dados '
         + 'continuam preenchidos \u2014 tente novamente dentro de alguns minutos '
         + 'ou contacte-nos por telefone.');
     }
     try {
-      console.warn('[inscricao] não confirmada —', r.motivo, r.erro || '',
-        '| email enviado:', emailOk, '| email configurado:', temEmail);
+      console.warn('[inscricao] não confirmada —', r.motivo, r.erro || '');
     } catch (_) {}
   });
 

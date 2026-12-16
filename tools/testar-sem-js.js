@@ -10059,7 +10059,7 @@ async function testarAdminHistoria(browser, url) {
         noticias: [{ id: 9, titulo: 'Publicada do servidor', resumo: 'texto', publicada: true, data: '2026-10-01' }],
         escaloes: [{ id: 1, nome: 'Escalao Um' }],
         dadosClube: { nome: 'Clube do servidor' },
-        emailConfig: { mode: 'emailjs', publicKey: 'xxx' },
+        emailConfig: { mode: 'server', serverToken: 'SEGREDO' },
         classData: { 'fpf_class_Sub-17': [{ equipa: 'Equipa Um', pts: 3 }] },
       };
       const JOGOS_LOCAIS = JSON.stringify([{ id: 99, casa: 'Rascunho', fora: 'Local' }]);

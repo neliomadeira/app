@@ -8727,38 +8727,24 @@ function deletePostMod(modId, modNome, postId) {
 }
 
 // =============================================
-// EMAIL CONFIG (EmailJS + Servidor PHP)
+// EMAIL CONFIG (servidor PHP)
 // =============================================
-
-// Toggle painéis conforme o modo seleccionado
-document.querySelectorAll('input[name="emailMode"]').forEach(r => {
-  r.addEventListener('change', () => {
-    const isServer = r.value === 'server';
-    const pJS  = document.getElementById('panelEmailJS');
-    const pSrv = document.getElementById('panelServer');
-    if (pJS)  pJS.style.display  = isServer ? 'none' : '';
-    if (pSrv) pSrv.style.display = isServer ? '' : 'none';
-    // update label styles
-    document.querySelectorAll('input[name="emailMode"]').forEach(rb => {
-      const lbl = rb.closest('label');
-      if (!lbl) return;
-      lbl.style.borderColor = rb.checked ? '#003B8E' : '#ddd';
-      lbl.style.background  = rb.checked ? '#e8f0fe' : '';
-      lbl.style.color       = rb.checked ? '#003B8E' : '#555';
-    });
-  });
-});
+// O alternador entre os dois modos saiu com o EmailJS: ja so ha um modo, e um
+// alternador com uma opcao e uma pergunta sem resposta possivel. O radio do
+// modo ficou no HTML, escondido e marcado, porque a chave 'mode' continua a
+// ser gravada e lida noutros sitios.
 
 function guardarEmailConfig() {
-  const mode = document.querySelector('input[name="emailMode"]:checked')?.value || 'emailjs';
+  // A omissao passa a ser 'server'. Era 'emailjs', e isso agora gravaria um
+  // modo que ja nao existe — o js/email.js foi retirado e nada o sabe enviar.
+  const mode = document.querySelector('input[name="emailMode"]:checked')?.value || 'server';
   const cfg = {
     mode,
     dest:         document.getElementById('cfgEmailDest')?.value.trim()        || '',
-    // EmailJS
-    publicKey:    document.getElementById('cfgEmailPublicKey')?.value.trim()   || '',
-    serviceId:    document.getElementById('cfgEmailServiceId')?.value.trim()   || '',
-    tplContacto:  document.getElementById('cfgEmailTplContacto')?.value.trim() || '',
-    tplInscricao: document.getElementById('cfgEmailTplInscricao')?.value.trim()|| '',
+    // Os quatro campos do EmailJS sairam. Nao sao gravados como vazios: sao
+    // gravados coisa nenhuma, e uma configuracao antiga que os tenha perde-os
+    // na primeira vez que se carregue em Guardar. E o que se quer — sao
+    // chaves de um servico de terceiros que o site ja nao usa.
     // Servidor PHP
     serverUrl:    document.getElementById('cfgServerUrl')?.value.trim()        || '',
     serverToken:  document.getElementById('cfgServerToken')?.value.trim()      || '',
@@ -8771,13 +8757,10 @@ function guardarEmailConfig() {
 function _updateEmailStatus(cfg) {
   const statusEl = document.getElementById('emailConfigStatus');
   if (!statusEl) return;
-  const ok = (cfg.mode === 'server' && cfg.serverUrl)
-          || (cfg.mode !== 'server' && cfg.publicKey && cfg.serviceId);
+  const ok = !!cfg.serverUrl;
   if (ok) {
     statusEl.style.cssText = 'display:block;background:#d4edda;border-left:4px solid #28a745;border-radius:6px;padding:10px 14px;font-size:13px;color:#155724';
-    statusEl.textContent   = cfg.mode === 'server'
-      ? '✓ Modo servidor PHP — mail.php em ' + cfg.serverUrl
-      : '✓ Modo EmailJS — formulários irão enviar emails reais.';
+    statusEl.textContent   = '✓ Modo servidor PHP — mail.php em ' + cfg.serverUrl;
   } else {
     statusEl.style.cssText = 'display:block;background:#fff3cd;border-left:4px solid #ffc107;border-radius:6px;padding:10px 14px;font-size:13px;color:#856404';
     statusEl.textContent   = '⚠ Sem configuração completa — a enviar emails reais requer todos os campos preenchidos.';
@@ -8809,14 +8792,11 @@ async function testarEmail() {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || 'Erro desconhecido');
     } else {
-      if (!cfg.publicKey || !cfg.serviceId || !cfg.tplContacto)
-        throw new Error('Preencha Public Key, Service ID e Template de Contacto.');
-      await loadEmailJS(cfg.publicKey);
-      await window.emailjs.send(cfg.serviceId, cfg.tplContacto, {
-        nome: 'Teste Admin', email: cfg.dest || '', telefone: '+351 000 000 000',
-        assunto: 'Teste JSC Admin', mensagem: 'Email de teste do painel administrativo.',
-        to_email: cfg.dest,
-      });
+      // O modo EmailJS foi retirado. Nao ha outro ramo: o email do site sai
+      // do servidor, e o botao de teste bate no mail.php, que e o endereco
+      // que prova que o SMTP do alojamento esta bem configurado.
+      throw new Error('O envio por EmailJS foi retirado. Escolha "Servidor PHP" '
+        + 'e preencha o URL do mail.php.');
     }
     showToast('✓ Email de teste enviado com sucesso!', 'green');
   } catch(err) {
@@ -8831,28 +8811,21 @@ async function testarEmail() {
 // mensagem de contacto e devolvia "Nome obrigatório". Medido antes de mexer.
 // As credenciais passam a viver no api/config.local.php do alojamento.
 
-// Carrega o SDK do EmailJS dinamicamente (apenas uma vez)
-function loadEmailJS(publicKey) {
-  return new Promise((resolve, reject) => {
-    if (window.emailjs) {
-      window.emailjs.init({ publicKey });
-      resolve();
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
-    script.onload = () => {
-      window.emailjs.init({ publicKey });
-      resolve();
-    };
-    script.onerror = () => reject(new Error('Falha ao carregar EmailJS SDK'));
-    document.head.appendChild(script);
-  });
-}
+// A loadEmailJS() foi removida com o modo EmailJS. Carregava, em tempo de
+// execucao, um SDK de um CDN externo para enviar email a partir do browser.
+//
+// A razao de sair nao e a limpeza: era um SEGUNDO sistema de envio de email a
+// viver do lado do cliente, e foi essa classe de coisa — um caminho de envio
+// esquecido no browser — que deu os emails duplicados e custou tres dias a
+// apanhar. O que nao existe nao volta a disparar sozinho.
+//
+// A reserva para o caso de o SMTP falhar nao era esta: era preciso uma conta
+// num servico de terceiros, com chaves e modelos, configurada no momento da
+// avaria. A reserva a serio esta no api/correio.php:252 — com o SMTP_HOST
+// vazio, o envio passa pelo mail() do proprio alojamento.
 
 // Exportar para uso nos formulários públicos
 window.getEmailConfig    = () => JSON.parse(localStorage.getItem('email_config') || '{}');
-window.loadEmailJS       = loadEmailJS;
 
 // =============================================
 // EQUIPA SÉNIOR — CRUD

@@ -68,7 +68,9 @@ document.addEventListener('DOMContentLoaded', () => {
       mensagem: document.getElementById('mensagem')?.value || '',
     };
 
-    let sent = false;
+    // O emailOk/sent saiu com o modo EmailJS: ver a nota no js/inscricao.js.
+    // O browser ja nao envia email nenhum — quem envia e o api/submit.php,
+    // no servidor, depois de gravar.
     const msgObj = { ...params, data: new Date().toISOString().slice(0,10), estado: 'Não lida' };
 
     // Duas mensagens iguais seguidas, enviadas por engano ou por se ter
@@ -90,10 +92,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // nenhum.
     const r = await jscEnviarSubmissao('contacto', msgObj);
 
-    // ---- 2. o email, canal à parte ----
-    if (typeof sendEmail === 'function') {
-      try { sent = await sendEmail('tplContacto', params) === true; } catch (_) { sent = false; }
-    }
 
     btn.textContent = 'Enviar mensagem';
     btn.disabled = false;
@@ -103,9 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try { const v = jaFoi(); v.push(assinatura);
         sessionStorage.setItem('jsc_contactos_enviados', JSON.stringify(v.slice(-20))); } catch (_) {}
       form.reset();
-      mostrarResposta('sucesso', sent
-        ? '\u2713 Mensagem enviada com sucesso! Entraremos em contacto em breve.'
-        : '\u2713 Mensagem recebida! Entraremos em contacto em breve.');
+      mostrarResposta('sucesso', '\u2713 Mensagem recebida! Entraremos em contacto em breve.');
       return;
     }
 
@@ -113,14 +109,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (r.motivo === 'rede') {
       mostrarResposta('aviso', 'A liga\u00e7\u00e3o falhou e n\u00e3o conseguimos confirmar o envio. '
         + 'A sua mensagem continua escrita \u2014 tente novamente dentro de momentos.');
-    } else if (sent) {
-      mostrarResposta('aviso', 'A mensagem seguiu por email, mas n\u00e3o ficou registada no '
-        + 'sistema. Se n\u00e3o tiver resposta em alguns dias, contacte-nos por telefone.');
     } else {
       mostrarResposta('erro', 'N\u00e3o foi poss\u00edvel enviar a mensagem. O que escreveu continua '
         + 'aqui \u2014 tente novamente ou use o telefone ou o email indicados nesta p\u00e1gina.');
     }
-    try { console.warn('[contacto] não confirmado —', r.motivo, r.erro || '', '| email:', sent); } catch (_) {}
+    try { console.warn('[contacto] não confirmado —', r.motivo, r.erro || ''); } catch (_) {}
   });
 
   // Reaproveita o elemento de sucesso que já existe, mudando texto e cores:
