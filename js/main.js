@@ -437,6 +437,37 @@ document.addEventListener('DOMContentLoaded', () => {
   //
   // Quem é inactivo não entra. Um 'aniversario' vazio ou mal formado também
   // não: o servidor devolve '' quando a data guardada não é uma data.
+  // DUAS FORMAS DE DADOS, E AS DUAS TEM DE FUNCIONAR.
+  //
+  // O mesmo db_atletas do localStorage e escrito por dois sitios diferentes,
+  // e com formas diferentes:
+  //
+  //   o js/sync.js escreve a PROJECCAO PUBLICA — aniversario "MM-DD" e
+  //   anoNasc "YYYY", sem o dataNascimento;
+  //
+  //   o painel escreve os REGISTOS INTEIROS, com dataNascimento e sem os
+  //   campos derivados, porque sao derivados na publicacao.
+  //
+  // O painel vive no mesmo endereco do site, logo partilha este localStorage.
+  // A primeira versao disto lia so o campo publicado, e o resultado foi
+  // medido: em quem usa o painel, a seccao nao aparecia de todo — zero
+  // cartoes. Foi assim que o Nelio a viu.
+  //
+  // A ordem importa e nao e simetrica: o campo PUBLICADO ganha sempre, e o
+  // registo do painel e so o recurso. Numa copia antiga, guardada antes de
+  // haver campos derivados, o recurso usa a data que la estiver — mas essa
+  // copia e substituida na primeira sincronizacao, que traz ja a forma nova.
+  function jscAniversario(a) {
+    const m = /^(\d{2})-(\d{2})$/.exec(String(a.aniversario || ''));
+    if (m) {
+      const ano = /^\d{4}$/.test(String(a.anoNasc || '')) ? Number(a.anoNasc) : null;
+      return { mes: Number(m[1]), dia: Number(m[2]), ano: ano };
+    }
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(a.dataNascimento || ''));
+    if (d) return { mes: Number(d[2]), dia: Number(d[3]), ano: Number(d[1]) };
+    return null;
+  }
+
   function renderAniversarios() {
     try {
       const atletas = JSON.parse(localStorage.getItem('db_atletas') || '[]');
@@ -447,20 +478,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
       const lista = atletas
-        .filter(a => {
-          if (a.estado === 'Inactivo') return false;
-          const m = /^(\d{2})-(\d{2})$/.exec(String(a.aniversario || ''));
-          return !!m && Number(m[1]) === mes;
-        })
-        .map(a => {
-          const d = Number(/^(\d{2})-(\d{2})$/.exec(a.aniversario)[2]);
+        .map(a => ({ a: a, n: jscAniversario(a) }))
+        .filter(x => x.n !== null && x.n.mes === mes && x.a.estado !== 'Inactivo')
+        .map(({ a, n }) => {
           // A idade que a pessoa FAZ ESTE ANO: a que já fez se o dia passou,
           // a que vai fazer se ainda não. É a conta certa para as três frases
-          // lá em baixo. Um anoNasc ausente ou estranho dá null, e o cartão
-          // sai sem idade em vez de sair com um número inventado.
-          const ano = /^\d{4}$/.test(String(a.anoNasc || '')) ? Number(a.anoNasc) : null;
-          const idade = ano === null ? null : hoje.getFullYear() - ano;
-          return { ...a, _dia: d, _hoje: d === dia, _passou: d < dia,
+          // lá em baixo. Sem ano, o cartão sai sem idade em vez de sair com
+          // um número inventado.
+          const idade = n.ano === null ? null : hoje.getFullYear() - n.ano;
+          return { ...a, _dia: n.dia, _hoje: n.dia === dia, _passou: n.dia < dia,
                    _idade: (idade !== null && idade >= 0 && idade < 120) ? idade : null };
         })
         .sort((a, b) => (b._hoje - a._hoje) || (a._dia - b._dia));

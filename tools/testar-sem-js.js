@@ -11922,10 +11922,22 @@ async function testarAdminHistoria(browser, url) {
         'um ano sozinho na projeção não serve a ninguém');
 
       const fonteMain = fs.readFileSync(path.join(raiz, 'js/main.js'), 'utf8');
-      verificar('aniversários: a página lê o aniversario publicado, não o dataNascimento',
-        /a\.aniversario/.test(fonteMain) && !/dataNascimento/.test(
-          fonteMain.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')),
-        'voltou a ler a data de nascimento do localStorage');
+      // A página lê DUAS formas do mesmo db_atletas: a projeção pública, que
+      // o js/sync.js escreve, e o registo inteiro, que o painel escreve no
+      // mesmo localStorage por viver no mesmo endereço. Sem a segunda, a
+      // secção não aparecia a quem usa o painel — medido, zero cartões.
+      //
+      // O que esta verificação guarda não é a ausência de uma, é a ORDEM: o
+      // campo publicado tem de ser lido primeiro, e o registo do painel só
+      // como recurso. Ao contrário, uma cópia local desactualizada passaria à
+      // frente do que o servidor diz — que foi o defeito original, o dia 31.
+      const semComent = fonteMain.replace(/\/\*[\s\S]*?\*\//g, '')
+                                 .replace(/^\s*\/\/.*$/gm, '');
+      const posPublicado = semComent.indexOf('a.aniversario');
+      const posPainel    = semComent.indexOf('a.dataNascimento');
+      verificar('aniversários: o campo publicado é lido antes do registo do painel',
+        posPublicado !== -1 && posPainel !== -1 && posPublicado < posPainel,
+        `publicado em ${posPublicado}, painel em ${posPainel}`);
       // A idade VOLTOU a aparecer nos cartões, por decisão do Nelio — com o
       // argumento de que estes dados já são públicos na FPF e no zerozero.
       // A guarda que aqui estava proibia-a; foi substituída por esta, que
@@ -11933,7 +11945,7 @@ async function testarAdminHistoria(browser, url) {
       // no dia em que se mostra, e não escrita na publicação, onde
       // envelheceria.
       verificar('aniversários: a idade é calculada na hora, não publicada',
-        /hoje\.getFullYear\(\) - ano/.test(fonteMain)
+        /hoje\.getFullYear\(\) - (n\.)?ano\b/.test(fonteMain)
         && !/'idade'|"idade"/.test(fonteConteudo),
         'uma idade publicada em Janeiro está errada em Dezembro');
       verificar('aniversários: um atleta sem ano sai sem idade, não com um número inventado',
