@@ -2,7 +2,24 @@
 // A subida de versão apaga as caches antigas no activate, lá em baixo. É o que
 // desencrava os dispositivos que ficaram com uma página HTML velha guardada
 // pela regra cache-first — ver o comentário do ramo das páginas.
-const CACHE_NAME = 'jsc-v21';
+// v22: subido de proposito, sem haver ficheiro novo no precache.
+//
+// A razao esta medida, num telemovel real: depois de instalar o main.js novo,
+// o Chrome continuou a nao mostrar os aniversarios por mais que se
+// recarregasse, e em janela anonima — sem service worker e sem localStorage —
+// apareciam. Ou seja, o browser estava a servir uma copia antiga apesar do
+// Cache-Control: no-cache do .htaccess e apesar de este ficheiro ir a rede
+// primeiro para os .js desde a v20.
+//
+// Subir o nome e o unico mecanismo que este ficheiro tem para limpar o que ja
+// esta guardado: o activate, la em baixo, apaga todas as caches cujo nome nao
+// seja este. Qualquer browser que actualize o service worker fica com a lousa
+// limpa em vez de arrastar o que tinha.
+//
+// O que isto NAO resolve, e fica dito para ninguem contar com o que nao ha: um
+// browser cujo service worker nunca chegue a actualizar continua como estava.
+// Nao ha nada do lado do servidor que force isso.
+const CACHE_NAME = 'jsc-v22';
 const PRECACHE = [
   '/',
   '/index.html',
