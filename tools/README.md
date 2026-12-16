@@ -253,6 +253,53 @@ O `>/dev/null` manda o sucesso para o lixo e deixa o **stderr** ir para o email
 da conta: só se recebe mensagem quando algo corre mal. Nenhuma destas linhas
 apaga nada.
 
+### O guião diário — `tools/jsc-diario.sh`
+
+Em vez das três linhas acima, o servidor corre **uma** tarefa por dia, às
+03h00, que faz as três coisas em sequência e verifica o resultado:
+
+```
+0 3 * * *  /home/campinense/jsc-diario.sh >/dev/null
+```
+
+O guião é o `tools/jsc-diario.sh` deste repositório. **O ficheiro que corre é o
+que está em `/home/campinense/`**; o daqui é o original de onde o repor.
+
+Esteve só no servidor durante algum tempo, sem cópia em lado nenhum — o único
+pedaço do sistema de cópias de segurança que não tinha ele próprio uma cópia.
+Entrou aqui para isso deixar de ser verdade: se alguém o alterar, vê-se o quê
+e quando; se a conta de alojamento se perder, o guião não se perde com ela.
+
+O que ele faz, e o que não faz:
+
+| | |
+|---|---|
+| cria as cópias | `--conteudo --etiqueta cron` |
+| verifica-as | `--verificar --profundo` |
+| regista o estado | `--relatorio` |
+| **não apaga nada** | não passa `--limpar`, `--aplicar` nem `--iniciar` |
+
+E não fica pela afirmação: fotografa a pasta de cópias **antes e depois**, com
+o `sha256` de cada ficheiro, e grita se alguma linha da fotografia de antes
+desapareceu ou mudou. Testado a sério, com uma cópia a ser apagada a meio da
+execução: a secção 4 do relatório nomeia o ficheiro e a tarefa sai com o
+código 6.
+
+Os registos ficam em `/home/campinense/`, fora da raiz web:
+
+```
+jsc-backup.log          história compacta, ~8 linhas por dia
+jsc-backup-ultima.txt   a saída da execução mais recente, por extenso
+```
+
+Em dia bom não escreve nada na saída e o cPanel não manda email. Em dia mau
+escreve o resumo no canal de erros, e é esse texto que faz o email chegar.
+
+Se um dia um email disser **TRANCA ABANDONADA**, é uma execução anterior que
+morreu a meio: nenhuma cópia está a ser feita, e o próprio email diz o comando
+para libertar a tranca. A tranca nunca é removida automaticamente — remover a
+de um processo ainda vivo seria pior do que o problema.
+
 ## Auditar as notícias já escritas, a partir do browser
 
 As notícias vivem no `localStorage` do browser onde o painel é usado. Para as
