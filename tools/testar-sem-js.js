@@ -7535,8 +7535,21 @@ async function testarAdminHistoria(browser, url) {
         /jsc_painel_local/.test(fonteSync));
 
       // -- R3 e R4: o sw.js --
-      verificar('sw.js: a cache subiu para jsc-v21',
-        /CACHE_NAME = 'jsc-v21'/.test(fonteSw));
+      // O NUMERO DA VERSAO NAO SE ESCREVE AQUI, e isso e a correccao.
+      //
+      // Esta verificacao dizia /CACHE_NAME = 'jsc-v21'/ e a de baixo exigia
+      // esse mesmo texto. Subir a cache — que e uma operacao normal e
+      // desejavel — partia as duas, e partiu: aconteceu na subida para a v22.
+      // Uma verificacao que falha sempre que se faz a coisa certa nao guarda
+      // nada; ensina a ignora-la.
+      //
+      // O que se guarda e a FORMA e o MECANISMO: o nome tem de existir e ter
+      // a forma jsc-vN, e o nome declarado aqui e o que a verificacao offline
+      // la em baixo vai exigir que seja o unico que sobra.
+      const mCache = /CACHE_NAME = '(jsc-v\d+)'/.exec(fonteSw);
+      const nomeCache = mCache ? mCache[1] : null;
+      verificar('sw.js: a cache tem um nome com versão (jsc-vN)',
+        nomeCache !== null, 'não encontrei o CACHE_NAME no sw.js');
       verificar('sw.js: o activate apaga as caches antigas, com skipWaiting e clients.claim',
         /k !== CACHE_NAME[\s\S]{0,80}caches\.delete\(k\)/.test(fonteSw)
         && /self\.skipWaiting\(\)/.test(fonteSw) && /self\.clients\.claim\(\)/.test(fonteSw));
@@ -7744,9 +7757,14 @@ async function testarAdminHistoria(browser, url) {
       const offVisitada = await testarOffline(browser, srv.url, '/index.html');
       verificar('offline: o service worker controla a página',
         offVisitada.controlado, 'caches: ' + JSON.stringify(offVisitada.nomes));
-      verificar('offline: só existe a cache jsc-v21 — as antigas foram apagadas',
-        offVisitada.nomes.length === 1 && offVisitada.nomes[0] === 'jsc-v21',
-        JSON.stringify(offVisitada.nomes));
+      // O nome vem do proprio sw.js, lido mais acima. O que se exige e que
+      // sobre UMA cache e que seja a declarada — ou seja, que o activate
+      // tenha mesmo apagado as outras. Isso continua verdade em qualquer
+      // versao, que e o ponto.
+      verificar(`offline: só existe a cache ${nomeCache} — as antigas foram apagadas`,
+        nomeCache !== null && offVisitada.nomes.length === 1
+        && offVisitada.nomes[0] === nomeCache,
+        JSON.stringify(offVisitada.nomes) + ' · declarada: ' + nomeCache);
       verificar('offline: o offline.html está na cache, pronto para o último recurso',
         offVisitada.temOffline === 200, 'estado na cache: ' + offVisitada.temOffline);
       // A página verdadeira, não o offline.html: é essa a diferença entre ter
