@@ -666,7 +666,8 @@ ul { list-style: none; }
 
 /* Cortes diagonais nas secções destacadas — dinamismo desportivo */
 .section--dark,
-.section--gray {
+.section--gray,
+.section--birthday {
   --cut: clamp(14px, 2.5vw, 36px);
   clip-path: polygon(0 0, 100% var(--cut), 100% 100%, 0 calc(100% - var(--cut)));
   padding-top: calc(var(--sec-y) + var(--cut));
@@ -3234,11 +3235,87 @@ a.sponsor-card:hover { border-color: #aaa; transform: translateY(-3px); box-shad
   .senior-post-card--featured { grid-row: auto; }
 }
 
-/* O BLOCO DE ANIVERSÁRIOS FOI RETIRADO — as regras .section--birthday e
-   .birthday__* saíram com ele, e nada mais as usava. Ver a nota no
-   js/main.js: a data de nascimento não é publicada, por isso o bloco só se
-   enchia com uma cópia antiga guardada no browser de quem tinha usado o
-   painel, e mostrava datas de menores que já não correspondiam ao painel. */
+/* =============================================
+   ANIVERSÁRIOS DO DIA
+   ============================================= */
+.section--birthday {
+  background: linear-gradient(135deg, var(--blue) 0%, #0055cc 100%);
+}
+.birthday__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+}
+.birthday__card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 16px 24px;
+  border-radius: 14px;
+  backdrop-filter: blur(4px);
+  min-width: 220px;
+}
+.birthday__icon {
+  font-size: var(--t-12);
+  line-height: 1;
+}
+.birthday__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.birthday__nome {
+  color: var(--yellow);
+  font-size: var(--t-5);
+  font-weight: 700;
+}
+.birthday__detalhe {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: var(--t-4);
+}
+.birthday__card--today {
+  background: rgba(255, 209, 0, 0.22);
+  border-color: var(--yellow);
+  box-shadow: 0 0 20px rgba(255, 209, 0, 0.25);
+}
+/* Cartões de aniversário dentro da página de escalão (fundo azul próprio) */
+.escalao-section__body--birthday {
+  background: linear-gradient(135deg, var(--blue) 0%, #0055cc 100%);
+  border-radius: 10px;
+}
+.escalao-section__body--birthday .birthday__grid {
+  justify-content: flex-start;
+}
+.escalao-section__body--birthday .birthday__card {
+  min-width: 0;
+  width: 100%;
+}
+.birthday__foto {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--yellow);
+  flex-shrink: 0;
+}
+.birthday__escalao {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--yellow);
+  color: var(--blue-bg);
+  font-size: var(--t-1);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  margin: 2px 0;
+}
+@media (max-width: 640px) {
+  .birthday__card { min-width: 160px; padding: 12px 16px; }
+}
 
 /* =============================================
    MODALIDADE PAGE

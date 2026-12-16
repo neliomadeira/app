@@ -7393,7 +7393,13 @@ async function testarAdminHistoria(browser, url) {
         !/SEGREDO|serverToken/i.test(pp.bruto));
 
       // ---- Allowlist de campos, nas pessoas -------------------------
-      const permitidosAtleta = ['id', 'nome', 'numero', 'posicao', 'escalao', 'estado', 'foto'];
+      // Os dois últimos são derivados e entraram com os aniversários: o
+      // 'aniversario' é "MM-DD" e o 'anoNasc' é "YYYY", ambos calculados a
+      // partir do dataNascimento, que continua a não sair. Estão nomeados
+      // aqui de propósito — esta lista é escrita à mão para que acrescentar
+      // um campo público seja um acto deliberado e não um efeito secundário.
+      const permitidosAtleta = ['id', 'nome', 'numero', 'posicao', 'escalao', 'estado', 'foto',
+                                'aniversario', 'anoNasc'];
       const atletas = (pp.dados && pp.dados.atletas) || [];
       verificar('os atletas da fixture saem, e só com os campos permitidos',
         atletas.length === dados.atletas.length
@@ -11898,36 +11904,40 @@ async function testarAdminHistoria(browser, url) {
       verificar('robots: não bloqueia a pesquisa, para o motor poder ler o noindex',
         !/Disallow: \/pesquisa\.html/.test(rb));
 
-      // ---- O bloco de aniversários não volta ----------------------------
+      // ---- Aniversários: o que pode sair e o que nunca sai --------------
       //
-      // Foi retirado da página inicial, e a razão está escrita no js/main.js:
-      // a data de nascimento não é publicada, por isso o bloco só se enchia
-      // com uma cópia antiga guardada no browser de quem tinha usado o
-      // painel — e mostrava, num site público, datas de menores que já não
-      // correspondiam ao painel e que publicar não corrigia.
+      // O bloco voltou, por decisão do Nelio, e com outra base: o servidor
+      // publica um campo derivado "MM-DD" — mês e dia — e o ano nunca sai.
+      // Estas verificações guardam exactamente essa fronteira.
       //
-      // Isto está aqui porque a decisão já tinha sido tomada uma vez, para as
-      // páginas de escalão, e ficou a meio: o bloco igual da página inicial
-      // sobreviveu mais de um ano. Uma decisão que depende de alguém se
-      // lembrar não é uma decisão; é um adiamento.
-      for (const [ficheiro, agulha] of [
-        ['index.html', 'aniversariosSection'],
-        ['index.html', 'birthday__'],
-        ['js/main.js', 'renderAniversarios()'],
-        ['css/styles.css', '.birthday__'],
-      ]) {
-        const caminho = path.join(raiz, ficheiro);
-        const texto = fs.existsSync(caminho) ? fs.readFileSync(caminho, 'utf8') : '';
-        // O comentário que explica a remoção pode nomear o que foi retirado;
-        // o que não pode é haver marcação, código ou regras a sério.
-        const semComentarios = texto
-          .replace(/<!--[\s\S]*?-->/g, '')
-          .replace(/\/\*[\s\S]*?\*\//g, '')
-          .replace(/^\s*\/\/.*$/gm, '');
-        verificar(`aniversários: o ${ficheiro} não traz "${agulha}" de volta`,
-          !semComentarios.includes(agulha),
-          'reapareceu fora de comentário');
-      }
+      // As quatro que aqui estavam antes guardavam a ausência do bloco, e
+      // foram substituídas por estas. Fizeram o que deviam: a reposição teve
+      // de passar por elas, e por isso foi deliberada em vez de distraída.
+      const fonteConteudo = fs.readFileSync(path.join(raiz, 'api/conteudo.php'), 'utf8');
+      verificar('aniversários: o dataNascimento continua fora da allowlist pública',
+        /JSC_PUBLICO_ATLETA[^;]*'aniversario'/.test(fonteConteudo)
+        && !/JSC_PUBLICO_ATLETA[^;]*'dataNascimento'/.test(fonteConteudo));
+      verificar('aniversários: o anoNasc só acompanha um aniversário válido',
+        /\$a\['anoNasc'\] = \(\$a\['aniversario'\] !== ''/.test(fonteConteudo),
+        'um ano sozinho na projeção não serve a ninguém');
+
+      const fonteMain = fs.readFileSync(path.join(raiz, 'js/main.js'), 'utf8');
+      verificar('aniversários: a página lê o aniversario publicado, não o dataNascimento',
+        /a\.aniversario/.test(fonteMain) && !/dataNascimento/.test(
+          fonteMain.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')),
+        'voltou a ler a data de nascimento do localStorage');
+      // A idade VOLTOU a aparecer nos cartões, por decisão do Nelio — com o
+      // argumento de que estes dados já são públicos na FPF e no zerozero.
+      // A guarda que aqui estava proibia-a; foi substituída por esta, que
+      // guarda o que continua a ser verdade: a idade é calculada no browser,
+      // no dia em que se mostra, e não escrita na publicação, onde
+      // envelheceria.
+      verificar('aniversários: a idade é calculada na hora, não publicada',
+        /hoje\.getFullYear\(\) - ano/.test(fonteMain)
+        && !/'idade'|"idade"/.test(fonteConteudo),
+        'uma idade publicada em Janeiro está errada em Dezembro');
+      verificar('aniversários: um atleta sem ano sai sem idade, não com um número inventado',
+        /_idade: \(idade !== null/.test(fonteMain));
 
       // ---- As páginas de erro existem duas vezes, e têm de ser iguais ----
       //

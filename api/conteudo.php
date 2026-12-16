@@ -1643,7 +1643,51 @@ function jsc_sitemap_entradas(array $conteudo) {
 // Sem dataNascimento e sem encarregado. A data de nascimento de um menor não
 // sai do servidor; o encarregado de educação não é lido por página nenhuma.
 if (!defined('JSC_PUBLICO_ATLETA')) {
-    define('JSC_PUBLICO_ATLETA', ['id', 'nome', 'numero', 'posicao', 'escalao', 'estado', 'foto']);
+    // O 'aniversario' e o 'anoNasc' sao derivados. Ver jsc_aniversario_publico().
+    define('JSC_PUBLICO_ATLETA', ['id', 'nome', 'numero', 'posicao', 'escalao', 'estado', 'foto',
+                                  'aniversario', 'anoNasc']);
+}
+
+// ---------------------------------------------------------------------
+// O ANIVERSARIO SAI; A DATA DE NASCIMENTO NAO
+// ---------------------------------------------------------------------
+// A pagina inicial mostra quem faz anos este mes. Para isso precisa do mes e
+// do dia — e de mais nada. O ANO FICA AQUI DENTRO.
+//
+// A diferenca nao e de forma. Com o ano, o que viaja para o browser de
+// qualquer visitante e a data de nascimento completa de uma crianca, e fica
+// num ficheiro publico e indexavel. Sem ele, viaja "13 de Dezembro", que e o
+// que uma lista de aniversarios precisa de dizer.
+//
+// Por isso o campo publicado e DERIVADO e chama-se outra coisa: "MM-DD". O
+// dataNascimento continua a nao estar na allowlist, e a bateria continua a
+// verificar que ele nunca aparece — essa verificacao nao foi relaxada para
+// isto caber, e nao deve ser.
+//
+// O ANO SAI TAMBEM, E ISSO E UMA DECISAO TOMADA. A primeira versao disto
+// publicava so o mes e o dia, de proposito, para a data de nascimento de um
+// menor nao viajar inteira. O Nelio decidiu o contrario, com o argumento de
+// que estes dados ja sao publicos na FPF e no zerozero, e e dele a decisao:
+// e ele o responsavel pelos dados do clube.
+//
+// Fique entao dito sem rodeios, para quem leia isto mais tarde: com o
+// aniversario e o anoNasc juntos, A DATA DE NASCIMENTO COMPLETA DE CADA
+// ATLETA E PUBLICA, incluindo a dos menores. Sao dois campos em vez de um, e
+// isso nao muda nada quanto ao que fica exposto — muda so que o
+// dataNascimento em si continua fora da allowlist, e com ele os outros campos
+// privados da ficha.
+//
+// O ano vai em separado, e nao a idade ja calculada, por uma razao de
+// correccao: uma idade escrita na publicacao envelhece. Publicada em Janeiro,
+// estaria errada em Dezembro para quem ja tivesse feito anos. Com o ano, quem
+// mostra calcula a idade no dia em que mostra.
+function jsc_aniversario_publico($data) {
+    if (!is_string($data)) return '';
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', trim($data), $m)) return '';
+    $mes = (int)$m[2];
+    $dia = (int)$m[3];
+    if ($mes < 1 || $mes > 12 || $dia < 1 || $dia > 31) return '';
+    return $m[2] . '-' . $m[3];
 }
 
 // Treinadores: nome, cargo e fotografia, que é o que o escalão mostra.
@@ -1689,15 +1733,30 @@ function jsc_campos_publicos($item, array $permitidos) {
 
 // Uma lista de registos, opcionalmente filtrada e opcionalmente reduzida aos
 // campos permitidos. A ordem original é preservada: quem ordena é quem mostra.
-function jsc_lista_publica($valor, ?array $permitidos = null, $predicado = null) {
+function jsc_lista_publica($valor, ?array $permitidos = null, $predicado = null, $antes = null) {
     if (!is_array($valor)) return null;
     $fora = [];
     foreach ($valor as $item) {
         if (!is_array($item)) continue;
         if ($predicado !== null && !call_user_func($predicado, $item)) continue;
+        // O transformador corre ANTES da allowlist, e e por isso que pode
+        // derivar um campo publico de um privado: o que ele acrescentar so
+        // sai se estiver na lista de permitidos, e o que ele leu nao sai de
+        // maneira nenhuma. E a unica ordem segura para o fazer.
+        if ($antes !== null) $item = call_user_func($antes, $item);
         $fora[] = $permitidos === null ? $item : jsc_campos_publicos($item, $permitidos);
     }
     return $fora;
+}
+
+// Acrescenta o aniversario (MM-DD) derivado do dataNascimento, que nao sai.
+function jsc_atleta_com_aniversario(array $a) {
+    $d = isset($a['dataNascimento']) ? $a['dataNascimento'] : '';
+    $a['aniversario'] = jsc_aniversario_publico($d);
+    // O ano so acompanha quando o aniversario e valido: sem um nao se faz
+    // nada com o outro, e um ano sozinho na projeccao nao serve a ninguem.
+    $a['anoNasc'] = ($a['aniversario'] !== '' && preg_match('/^(\d{4})-/', (string)$d, $m)) ? $m[1] : '';
+    return $a;
 }
 
 // Um predicado a partir de um dos verificadores de "activo" que já existem,
@@ -1780,7 +1839,7 @@ function jsc_conteudo_publico(array $conteudo, $agora = null) {
 
     // ---- Pessoas: allowlist de campos ----------------------------------
     $juntar('atletas', jsc_lista_publica(isset($conteudo['atletas']) ? $conteudo['atletas'] : null,
-                            JSC_PUBLICO_ATLETA));
+                            JSC_PUBLICO_ATLETA, null, 'jsc_atleta_com_aniversario'));
     $juntar('treinadores', jsc_lista_publica(isset($conteudo['treinadores']) ? $conteudo['treinadores'] : null,
                             JSC_PUBLICO_TREINADOR));
 
