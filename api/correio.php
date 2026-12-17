@@ -147,16 +147,55 @@ function jsc_correio_mensagem($tipo, array $d) {
     if (trim($nome) === '') return null;
 
     if ($tipo === 'inscricao') {
+        // O EMAIL LEVA A INSCRIÇÃO TODA, e não um resumo.
+        //
+        // Levava seis campos de vinte: nome, escalão, nível, posição,
+        // telefone e email. Ficavam de fora a data de nascimento, o NIF, o
+        // nome e o parentesco do encarregado, a morada inteira, a altura, o
+        // peso, o pé preferido, a experiência anterior e o consentimento.
+        //
+        // Quem recebe este aviso tinha de ir ao painel buscar metade do que
+        // precisava — e o aviso existe precisamente para evitar essa ida.
+        //
+        // A ordem é a mesma da janela de detalhe do painel, de propósito:
+        // quem confere uma coisa contra a outra lê as duas pela mesma ordem.
         $mod = isset($d['modalidade']) ? (string)$d['modalidade'] : '';
+        $v = function ($k) use ($d) { return isset($d[$k]) ? (string)$d[$k] : ''; };
+
+        // A morada numa linha só, montada como no painel: rua e número, e
+        // depois código postal e localidade. As partes que faltarem não
+        // deixam vírgulas penduradas.
+        $linha = trim(implode(' ', array_filter([$v('rua'), $v('numero')], 'strlen')));
+        $local = trim(implode(' ', array_filter([$v('codigoPostal'), $v('localidade')], 'strlen')));
+        $morada = implode(', ', array_filter([$linha, $local], 'strlen'));
+
+        // O consentimento é um sim ou um não, nunca um campo vazio: a
+        // ausência de resposta é ela própria a informação que interessa.
+        $cons = !empty($d['consentimento'])
+            ? 'Sim — declarado no formulário'
+            : 'NÃO REGISTADO';
+
         $corpo = jsc_correio_cabecalho('Nova Inscrição de Atleta', $mod)
             . jsc_correio_campo('Nome do Atleta', $nome)
             . '<div class="g">'
-            . '<div>' . jsc_correio_campo('Escalão',  isset($d['escalao'])  ? $d['escalao']  : '') . '</div>'
-            . '<div>' . jsc_correio_campo('Nível',    isset($d['nivel'])    ? $d['nivel']    : '') . '</div>'
-            . '<div>' . jsc_correio_campo('Posição',  isset($d['posicao'])  ? $d['posicao']  : '') . '</div>'
-            . '<div>' . jsc_correio_campo('Telefone', isset($d['telefone']) ? $d['telefone'] : '') . '</div>'
+            . '<div>' . jsc_correio_campo('Data de nascimento', $v('dataNasc')) . '</div>'
+            . '<div>' . jsc_correio_campo('NIF',                $v('nifAtleta')) . '</div>'
+            . '<div>' . jsc_correio_campo('Escalão',            $v('escalao')) . '</div>'
+            . '<div>' . jsc_correio_campo('Nível',              $v('nivel')) . '</div>'
+            . '<div>' . jsc_correio_campo('Posição',            $v('posicao')) . '</div>'
+            . '<div>' . jsc_correio_campo('Pé preferido',       $v('pePreferido')) . '</div>'
+            . '<div>' . jsc_correio_campo('Altura',             $v('altura')) . '</div>'
+            . '<div>' . jsc_correio_campo('Peso',               $v('peso')) . '</div>'
             . '</div>'
-            . jsc_correio_campo('Email Encarregado', jsc_correio_primeiro($d, ['email', 'email_resp']))
+            . jsc_correio_campo('Experiência anterior', $v('experiencia'))
+            . '<div class="g">'
+            . '<div>' . jsc_correio_campo('Encarregado de educação', $v('nomeResp')) . '</div>'
+            . '<div>' . jsc_correio_campo('Parentesco',              $v('parentesco')) . '</div>'
+            . '<div>' . jsc_correio_campo('Telefone',                $v('telefone')) . '</div>'
+            . '<div>' . jsc_correio_campo('Email', jsc_correio_primeiro($d, ['email', 'email_resp'])) . '</div>'
+            . '</div>'
+            . jsc_correio_campo('Morada', $morada)
+            . jsc_correio_campo('Consentimento RGPD', $cons)
             . jsc_correio_rodape($quando);
         return [
             'assunto'     => '[JSC] Nova Inscrição — ' . trim($nome) . ($mod !== '' ? ' (' . $mod . ')' : ''),
