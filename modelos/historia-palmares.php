@@ -52,7 +52,7 @@ $gerado = isset($gerado) ? (string)$gerado : '';
             <div class="palmares-card__meta"><?= $meta ?></div>
 <?php     endif; ?>
 <?php     if ($t['escalao'] !== ''): ?>
-            <span class="palmares-card__badge"><?= jsc_esc($t['escalao']) ?></span>
+            <span class="palmares-card__badge"><?= jsc_esc(jsc_escalao_rotulo($t['escalao'], $escaloesMapa)) ?></span>
 <?php     endif; ?>
           </div>
         </div>

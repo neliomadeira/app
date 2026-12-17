@@ -135,7 +135,7 @@
            + '<div class="palmares-card__body">'
            + '<div class="palmares-card__title">' + jscEsc(t.competicao) + '</div>'
            + (meta !== '' ? '<div class="palmares-card__meta">' + meta + '</div>' : '')
-           + (t.escalao !== '' ? '<span class="palmares-card__badge">' + jscEsc(t.escalao) + '</span>' : '')
+           + (t.escalao !== '' ? '<span class="palmares-card__badge">' + jscEsc(jscEscalaoRotulo(t.escalao)) + '</span>' : '')
            + '</div></div>';
     }).join('');
   }

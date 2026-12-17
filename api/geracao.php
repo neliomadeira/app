@@ -320,6 +320,10 @@ function jsc_blocos() {
                     // A página da Agenda, mais abaixo, continua como estava.
                     'eventos' => jsc_agenda_proximos($conteudo, null, jsc_agenda_previa(), true),
                     'desde'   => jsc_hoje(),
+                    // O dicionário que traduz Sub-11 para Benjamins. Um evento
+                    // guarda a CHAVE do escalão e mais nada; quem mostra é que
+                    // tem de traduzir. Ver jsc_escaloes_mapa().
+                    'escaloesMapa' => jsc_escaloes_mapa($conteudo),
                 ];
             },
             'validar'  => function ($meio, array $conteudo) {
@@ -351,6 +355,7 @@ function jsc_blocos() {
                 return [
                     'eventos' => jsc_agenda_proximos($conteudo),
                     'desde'   => jsc_hoje(),
+                    'escaloesMapa' => jsc_escaloes_mapa($conteudo),
                 ];
             },
             'validar'  => function ($meio, array $conteudo) {
@@ -571,8 +576,8 @@ function jsc_blocos() {
                 $escaloes  = jsc_escaloes($conteudo);
                 $esperados = count($escaloes);
 
-                // O [ "] a seguir a category-card exclui os category-card__age
-                // e category-card__badge que vivem dentro de cada cartão.
+                // O [ "] a seguir a category-card exclui o category-card__name
+                // e o category-card__badge que vivem dentro de cada cartão.
                 $obtidos = preg_match_all('/<div class="category-card[ "]/', $meio);
                 if ($obtidos !== $esperados) {
                     $erros[] = "gerou $obtidos cartões, esperava $esperados";
@@ -968,7 +973,10 @@ function jsc_blocos() {
             'inicio'   => '<!-- JSC:palmares:inicio -->',
             'fim'      => '<!-- JSC:palmares:fim -->',
             'dados'    => function (array $conteudo) {
-                return ['titulos' => jsc_palmares($conteudo)];
+                return [
+                    'titulos'      => jsc_palmares($conteudo),
+                    'escaloesMapa' => jsc_escaloes_mapa($conteudo),
+                ];
             },
             'validar'  => function ($meio, array $conteudo) {
                 $titulos = jsc_palmares($conteudo);

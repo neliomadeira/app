@@ -226,7 +226,9 @@
       // sem local não há o do local, e sem nenhum dos três não há a linha.
       const hora  = (e.hora  || '').trim();
       const local = (e.local || '').trim();
-      const esc   = (e.escalao && e.escalao !== 'Todos') ? e.escalao : '';
+      // O escalão aparece ao visitante pela designação (Benjamins), não
+      // pela chave (Sub-11) — o mesmo que o modelos/agenda-pagina.php faz.
+      const esc   = (e.escalao && e.escalao !== 'Todos') ? jscEscalaoRotulo(e.escalao) : '';
       const metas = [
         hora  ? `<span>&#128337; ${jscEsc(hora)}</span>`  : '',
         local ? `<span>&#128205; ${jscEsc(local)}</span>` : '',

@@ -216,7 +216,9 @@ function getAdminJogos(escalao, teamKey) {
 
 // ---- CARREGAR DADOS (admin > FPF importado > estáticos) ---- //
 function getDados(escalao, teamKey) {
-  const base    = DADOS[escalao] || { competicao: escalao, classificacao: [], jogos: [] };
+  // Sem dados para este escalão, o nome da competição que se mostra é a
+  // designação do escalão — é o que o visitante lê em todo o lado.
+  const base    = DADOS[escalao] || { competicao: jscEscalaoRotulo(escalao), classificacao: [], jogos: [] };
   const clsKey  = teamKey ? `fpf_class_${escalao}__${teamKey}` : `fpf_class_${escalao}`;
   const jgsKey  = teamKey ? `fpf_jogos_${escalao}__${teamKey}` : `fpf_jogos_${escalao}`;
   const adminJogos = getAdminJogos(escalao, teamKey);
@@ -583,7 +585,7 @@ function shareText(jogo) {
   const label = res === 'v' ? 'VITÓRIA' : res === 'e' ? 'EMPATE' : 'DERROTA';
   const date  = ptDateFull(jogo.data);
   const lines = [
-    `⚽ ${jogo.escalao || ''} | RESULTADO`,
+    `⚽ ${jscEscalaoRotulo(jogo.escalao || '')} | RESULTADO`,
     `${emoji} ${jogo.casa} ${jogo.gcasa} – ${jogo.gfora} ${jogo.fora}`,
     `📅 ${date}`,
     jogo.local ? `📍 ${jogo.local}` : '',
@@ -651,8 +653,10 @@ function drawShareCard(canvas, jogo, logoImg) {
     logoY += 30;
   }
 
-  // Escalão tag
-  const tag = (jogo.escalao || '').toUpperCase();
+  // Escalão tag — a designação, como no texto de partilha da linha de cima.
+  // A imagem e o texto saem juntos para as redes sociais: se um dissesse
+  // "SUB-11" e o outro "Benjamins", era o mesmo jogo com dois nomes.
+  const tag = jscEscalaoRotulo(jogo.escalao || '').toUpperCase();
   ctx.font = 'bold 26px Arial, sans-serif';
   const tagW = ctx.measureText(tag).width + 40;
   const tagX = (W - tagW) / 2;

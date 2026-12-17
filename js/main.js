@@ -514,7 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${avatar}
             <div class="birthday__info">
               <strong class="birthday__nome">${jscEsc(a.nome)}</strong>
-              ${a.escalao ? `<span class="birthday__escalao">${jscEsc(a.escalao)}</span>` : ''}
+              ${a.escalao ? `<span class="birthday__escalao">${jscEsc(jscEscalaoRotulo(a.escalao))}</span>` : ''}
               <span class="birthday__detalhe">${detalhe}</span>
             </div>
           </div>`;
@@ -578,11 +578,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const atletas = escalaoAtletas(e.atletas);
             if (atletas !== null) itens.push(atletas + ' atletas inscritos');
 
+            // A DESIGNAÇÃO SUBSTITUI O Sub-X, não o acompanha — o mesmo que o
+            // modelos/escaloes.php faz. O cartão mostrava os dois: "Sub-11"
+            // em cima, pequeno, e "Benjamins" como título. Passa a mostrar só
+            // o nome por que o clube trata o escalão; sem designação mostra-se
+            // o nome, que é melhor do que um cartão sem título.
+            //
+            // Aqui não se chama o jscEscalaoRotulo(): o escalão que se está a
+            // desenhar JÁ TEM a designação à mão. Aquela função é para quem só
+            // tem o nome (um jogo, um atleta) e precisa de ir procurar.
             return `
             <div class="category-card${e.destaque ? ' category-card--featured' : ''}">
               ${e.destaque ? '<div class="category-card__badge">Destaque</div>' : ''}
-              <div class="category-card__age">${jscEsc(nome)}</div>
-              ${designacao ? `<h3 class="category-card__name">${jscEsc(designacao)}</h3>` : ''}
+              <h3 class="category-card__name">${jscEsc(designacao || nome)}</h3>
               ${faixa ? `<p class="category-card__age-range">${jscEsc(faixa)}</p>` : ''}
               ${descricao ? `<p class="category-card__desc">${jscEsc(descricao)}</p>` : ''}
               ${itens.length ? `<ul class="category-card__list">
@@ -639,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${e.tipo ? `<span class="agenda-card__tipo agenda-card__tipo--${jscEsc(cls)}">${jscEsc(e.tipo)}</span>` : ''}
                 <h3 class="agenda-card__title">${jscEsc(e.titulo)}</h3>
                 ${meta ? `<p class="agenda-card__meta">${meta}</p>` : ''}
-                ${e.escalao && e.escalao !== 'Todos' ? `<p class="agenda-card__meta">&#127942; ${jscEsc(e.escalao)}</p>` : ''}
+                ${e.escalao && e.escalao !== 'Todos' ? `<p class="agenda-card__meta">&#127942; ${jscEsc(jscEscalaoRotulo(e.escalao))}</p>` : ''}
               </div>
             </div>`;
           }).join('');
@@ -699,7 +707,7 @@ document.addEventListener('DOMContentLoaded', () => {
                    if (el). O id e a etiqueta já vão escapados dentro do helper. -->
               ${cdBox('jdDias','Dias')}${cdBox('jdHoras','Horas')}${cdBox('jdMin','Min')}${cdBox('jdSeg','Seg')}
             </div>
-            ${jogo.escalao && jogo.escalao !== 'Todos' ? `<span style="background:rgba(255,215,0,0.15);color:#FFD700;padding:4px 12px;border-radius:20px;font-size:0.78rem;font-weight:700">${jscEsc(jogo.escalao)}</span>` : ''}
+            ${jogo.escalao && jogo.escalao !== 'Todos' ? `<span style="background:rgba(255,215,0,0.15);color:#FFD700;padding:4px 12px;border-radius:20px;font-size:0.78rem;font-weight:700">${jscEsc(jscEscalaoRotulo(jogo.escalao))}</span>` : ''}
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
               <button id="jdIcsBtn" style="background:transparent;color:#FFD700;border:1px solid rgba(255,215,0,0.5);padding:8px 14px;border-radius:6px;font-size:0.82rem;font-weight:700;cursor:pointer">&#128197; Calendário</button>
               <a href="agenda.html" style="background:#FFD700;color:#001f4d;padding:8px 18px;border-radius:6px;font-size:0.82rem;font-weight:700;text-decoration:none">Ver agenda →</a>
@@ -835,7 +843,7 @@ ${jogadores.map(j => `            <div class="player-card">
               <div class="staff-card__body">
                 <h3 class="staff-card__name">${jscEsc(t.nome)}</h3>
                 <span class="staff-card__role">${jscEsc(t.cargo)}</span>
-                <span class="staff-card__team">${jscEsc(t.escalao)}</span>
+                <span class="staff-card__team">${jscEsc(jscEscalaoRotulo(t.escalao))}</span>
               </div>
             </div>`;
           }).join('');

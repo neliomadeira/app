@@ -353,6 +353,56 @@
   global.jscVideoId = jscVideoId;
   global.jscMediaAtivo = jscMediaAtivo;
   global.jscModalidadeAtiva = jscModalidadeAtiva;
+  // =====================================================================
+  // O NOME QUE SE MOSTRA E O NOME QUE LIGA AS COISAS
+  // =====================================================================
+  // Cada escalão tem dois nomes: o 'nome' (Sub-11) e a 'designacao'
+  // (Benjamins). Parecem alternativas e não são.
+  //
+  // O 'nome' É A CHAVE: é por ele que um atleta pertence a um escalão, que
+  // um jogo entra num separador e que uma classificação se encontra
+  // (fpf_class_Sub-11). Quem COMPARA usa sempre o nome, nunca isto.
+  //
+  // Esta função é só para MOSTRAR. Devolve a designação quando existe, e o
+  // próprio nome quando não — um escalão sem designação continua a
+  // aparecer, com o nome que tem, em vez de aparecer vazio.
+  //
+  // Gémea do jsc_escalao_rotulo() do api/conteudo.php. As duas têm de dar o
+  // mesmo: uma pinta as páginas geradas no servidor, a outra o que o
+  // JavaScript desenha por cima. Se divergirem, o visitante vê dois nomes
+  // para o mesmo escalão na mesma página.
+  var _escMapa = null;
+  function jscEscalaoRotulo(nome) {
+    var n = String(nome === null || nome === undefined ? '' : nome).trim();
+    if (n === '') return '';
+    if (_escMapa === null) {
+      _escMapa = {};
+      try {
+        var lista = JSON.parse(localStorage.getItem('db_escaloes') || '[]');
+        if (Array.isArray(lista)) {
+          for (var i = 0; i < lista.length; i++) {
+            var e = lista[i];
+            if (!e || typeof e !== 'object') continue;
+            var k = String(e.nome || '').trim();
+            var d = String(e.designacao || '').trim();
+            if (k !== '' && d !== '') _escMapa[k] = d;
+          }
+        }
+      } catch (_) { _escMapa = {}; }
+    }
+    return Object.prototype.hasOwnProperty.call(_escMapa, n) ? _escMapa[n] : n;
+  }
+  // O dicionário é lido uma vez e guardado. Quando a sincronização traz
+  // escalões novos, esquece-se — senão uma designação alterada no painel só
+  // aparecia depois de recarregar a página.
+  try {
+    document.addEventListener('jsc:synced', function () { _escMapa = null; });
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === 'db_escaloes') _escMapa = null;
+    });
+  } catch (_) {}
+
+  global.jscEscalaoRotulo = jscEscalaoRotulo;
   global.jscHojeISO = jscHojeISO;
   global.jscBlocoAtual = jscBlocoAtual;
   // =====================================================================

@@ -75,15 +75,20 @@
       });
     });
 
+    // O texto que se procura leva o NOME e a DESIGNAÇÃO do escalão, os dois.
+    // Quem escreve "Benjamins" procura o que lê nas páginas; quem escreve
+    // "Sub-11" procura o que o clube usa nos papéis. Os dois têm de encontrar.
+    //
     // Atletas
     var atletas = load('db_atletas', DEFAULT_ATLETAS);
     atletas.forEach(function (a) {
       index.push({
         type:     'atleta',
         title:    a.nome || '',
-        subtitle: (a.posicao || '') + (a.escalao ? ' · ' + a.escalao : ''),
+        subtitle: (a.posicao || '') + (a.escalao ? ' · ' + jscEscalaoRotulo(a.escalao) : ''),
         url:      'atleta.html?id=' + a.id,
-        text:     [(a.nome || ''), (a.posicao || ''), (a.escalao || '')].join(' ').toLowerCase(),
+        text:     [(a.nome || ''), (a.posicao || ''), (a.escalao || ''),
+                   jscEscalaoRotulo(a.escalao || '')].join(' ').toLowerCase(),
       });
     });
 
@@ -114,7 +119,9 @@
         title:    ev.titulo || '',
         subtitle: sub,
         url:      'agenda.html',
-        text:     [(ev.titulo || ''), (ev.tipo || ''), (ev.escalao || ''), (ev.local || ''), stripHtml(ev.descricao)].join(' ').toLowerCase(),
+        text:     [(ev.titulo || ''), (ev.tipo || ''), (ev.escalao || ''),
+                   jscEscalaoRotulo(ev.escalao || ''),
+                   (ev.local || ''), stripHtml(ev.descricao)].join(' ').toLowerCase(),
       });
     });
 
@@ -147,10 +154,12 @@
       var sub = (p.ano ? String(p.ano) : '') + (p.observacao ? ' · ' + p.observacao : '');
       index.push({
         type:     'historia',
-        title:    (p.competicao || '') + (p.escalao ? ' — ' + p.escalao : ''),
+        title:    (p.competicao || '') + (p.escalao ? ' — ' + jscEscalaoRotulo(p.escalao) : ''),
         subtitle: sub,
         url:      'historia.html',
-        text:     [(p.competicao || ''), (p.escalao || ''), (p.observacao || ''), (p.ano ? String(p.ano) : '')].join(' ').toLowerCase(),
+        text:     [(p.competicao || ''), (p.escalao || ''),
+                   jscEscalaoRotulo(p.escalao || ''),
+                   (p.observacao || ''), (p.ano ? String(p.ano) : '')].join(' ').toLowerCase(),
       });
     });
 
@@ -161,9 +170,10 @@
       index.push({
         type:     'treinador',
         title:    t.nome || '',
-        subtitle: (t.cargo || '') + (t.escalao ? ' · ' + t.escalao : ''),
+        subtitle: (t.cargo || '') + (t.escalao ? ' · ' + jscEscalaoRotulo(t.escalao) : ''),
         url:      'formacao.html',
-        text:     [(t.nome || ''), (t.cargo || ''), (t.escalao || '')].join(' ').toLowerCase(),
+        text:     [(t.nome || ''), (t.cargo || ''), (t.escalao || ''),
+                   jscEscalaoRotulo(t.escalao || '')].join(' ').toLowerCase(),
       });
     });
 

@@ -643,6 +643,43 @@ function jsc_escalao_url($nome) {
     return 'escalao.html?escalao=' . jsc_enc_uri($nome);
 }
 
+// =====================================================================
+// O NOME QUE SE MOSTRA E O NOME QUE LIGA AS COISAS
+// =====================================================================
+// Cada escalão tem dois nomes: o 'nome' (Sub-11) e a 'designacao'
+// (Benjamins). Parecem alternativas e não são.
+//
+// O 'nome' E A CHAVE. É por ele que um atleta pertence a um escalão, que
+// um jogo entra num separador, que uma classificação se encontra
+// (fpf_class_Sub-11) e que um endereço de página se monta. Mudá-lo
+// partia tudo isso de uma vez: atletas órfãos, jogos fora dos
+// separadores, classificações por encontrar.
+//
+// A 'designacao' é o que uma pessoa lê. É ela que aparece ao visitante,
+// em todo o lado — e quando está vazia mostra-se o nome, que é melhor do
+// que não mostrar nada.
+//
+// Daí estas duas funções: uma constrói o dicionário uma vez, a outra
+// traduz. Quem mostra, traduz; quem compara, nunca.
+function jsc_escaloes_mapa(array $conteudo) {
+    $mapa = [];
+    $lista = (isset($conteudo['escaloes']) && is_array($conteudo['escaloes']))
+           ? $conteudo['escaloes'] : [];
+    foreach ($lista as $e) {
+        if (!is_array($e)) continue;
+        $nome = (isset($e['nome']) && is_string($e['nome'])) ? trim($e['nome']) : '';
+        $des  = (isset($e['designacao']) && is_string($e['designacao'])) ? trim($e['designacao']) : '';
+        if ($nome !== '' && $des !== '') $mapa[$nome] = $des;
+    }
+    return $mapa;
+}
+
+function jsc_escalao_rotulo($nome, array $mapa) {
+    $n = is_string($nome) ? trim($nome) : '';
+    if ($n === '') return '';
+    return isset($mapa[$n]) ? $mapa[$n] : $n;
+}
+
 // Os escalões que vão para os cartões, na ordem do array — a mesma ordem que
 // a página pública usa hoje. Cada campo vazio é retirado aqui, para o modelo
 // não ter de decidir nada.

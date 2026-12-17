@@ -90,7 +90,7 @@
       <div class="atleta-hero">
         <div class="container">
           <div class="atleta-hero__back">
-            <a href="escalao.html?escalao=${jscEscUrl(encodeURIComponent(atleta.escalao))}">← ${jscEsc(atleta.escalao)}</a>
+            <a href="escalao.html?escalao=${jscEscUrl(encodeURIComponent(atleta.escalao))}">← ${jscEsc(jscEscalaoRotulo(atleta.escalao))}</a>
           </div>
           <div class="atleta-hero__card">
             <div class="atleta-hero__avatar${jscEsc(inativo ? ' atleta-hero__avatar--inativo' : '')}">
@@ -100,7 +100,7 @@
             </div>
             <div class="atleta-hero__info">
               <div class="atleta-hero__badges">
-                <span class="atleta-hero__esc-badge">${jscEsc(atleta.escalao)}</span>
+                <span class="atleta-hero__esc-badge">${jscEsc(jscEscalaoRotulo(atleta.escalao))}</span>
                 ${esc.designacao ? `<span class="atleta-hero__desig">${jscEsc(esc.designacao)}</span>` : ''}
                 ${inativo ? '<span class="atleta-hero__inativo-tag">Inactivo</span>' : ''}
               </div>
@@ -140,7 +140,7 @@
               <li>
                 <span class="atleta-info-list__label">Escalão</span>
                 <span class="atleta-info-list__val">
-                  <a href="escalao.html?escalao=${jscEscUrl(encodeURIComponent(atleta.escalao))}" class="atleta-esc-link">${jscEsc(atleta.escalao)}${jscEsc(esc.designacao ? ' · ' + esc.designacao : '')} →</a>
+                  <a href="escalao.html?escalao=${jscEscUrl(encodeURIComponent(atleta.escalao))}" class="atleta-esc-link">${jscEsc(jscEscalaoRotulo(atleta.escalao))} →</a>
                 </span>
               </li>
               ${atleta.numero ? `<li>
@@ -168,7 +168,7 @@
           <div class="atleta-card">
             <h2 class="atleta-card__title">Escalão</h2>
             <a href="escalao.html?escalao=${jscEscUrl(encodeURIComponent(atleta.escalao))}" class="atleta-esc-card">
-              <div class="atleta-esc-card__badge">${jscEsc(atleta.escalao)}</div>
+              <div class="atleta-esc-card__badge">${jscEsc(jscEscalaoRotulo(atleta.escalao))}</div>
               <div>
                 <div class="atleta-esc-card__name">${jscEsc(esc.designacao || atleta.escalao)}</div>
                 <div class="atleta-esc-card__hint">Ver plantel completo →</div>

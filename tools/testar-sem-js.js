@@ -928,8 +928,12 @@ function testesDeGeracao(raiz, dados) {
     (bEsc.match(/<a href="escalao\.html\?escalao=/g) || []).length === escComNome.length);
   verificar('escalões: o nome com &, espaço e / é percent-encoded na ligação',
     bEsc.includes('href="escalao.html?escalao=TESTE%20A%26B%2FC%201"'));
-  verificar('escalões: e escapado como texto no cartão',
-    bEsc.includes('>TESTE A&amp;B/C 1<'));
+  // O texto do cartão passou a ser a DESIGNAÇÃO, não o nome. A garantia é a
+  // mesma — o que vem dos dados entra como texto e nunca como marcação — e
+  // mudou-se de campo para continuar a ter dentes: a designação da fixture
+  // leva & e / de propósito.
+  verificar('escalões: a designação é escapada como texto no cartão',
+    bEsc.includes('>TESTE D&amp;E/F 2<'));
   verificar('escalões: o data-itens corresponde aos cartões',
     bEsc.includes('data-itens="' + escComNome.length + '"'));
   verificar('escalões: nenhum atleta no bloco gerado',
@@ -5848,10 +5852,13 @@ async function testarFormacao(browser, url, comJs, largura) {
     // Cada cartão reduzido ao que interessa comparar: assim o cartão gerado
     // pelo servidor e o cartão desenhado pelo JavaScript comparam-se pelo
     // conteúdo, e não pela indentação de cada modelo.
+    // O cartão deixou de ter duas linhas de nome. Tinha o 'Sub-11' numa
+    // category-card__age e a designação 'Benjamins' no h3; passou a mostrar
+    // só a designação, com recurso ao nome quando ela não existe. O que aqui
+    // se lê como 'nome' é esse rótulo — o que o visitante vê.
     const lido = (c) => ({
-      nome: (c.querySelector('.category-card__age') || {}).textContent || '',
-      designacao: c.querySelector('.category-card__name')
-        ? c.querySelector('.category-card__name').textContent : null,
+      nome: c.querySelector('.category-card__name')
+        ? c.querySelector('.category-card__name').textContent : '',
       faixa: c.querySelector('.category-card__age-range')
         ? c.querySelector('.category-card__age-range').textContent : null,
       descricao: c.querySelector('.category-card__desc')
@@ -5878,6 +5885,9 @@ async function testarFormacao(browser, url, comJs, largura) {
       cartoes: cartoes.length,
       cartoesVisiveis: cartoes.filter(visivel).length,
       lidos: cartoes.map(lido),
+      // O Sub-X deixou de acompanhar a designação. Se este elemento voltar a
+      // aparecer, o visitante vê dois nomes para o mesmo escalão.
+      cartoesComIdade: cartoes.filter((c) => !!c.querySelector('.category-card__age')).length,
       listasVazias: cartoes.filter((c) => {
         const ul = c.querySelector('.category-card__list');
         return ul && ul.querySelectorAll('li').length === 0;
@@ -11378,32 +11388,37 @@ async function testarAdminHistoria(browser, url) {
     console.log('\nformação: cartões dos escalões');
     const escFix = dados.escaloes.filter((e) => (e.nome || '').trim() !== '');
     const nomesEsc = escFix.map((e) => e.nome.trim());
+    // O cartão mostra a DESIGNAÇÃO, e o nome só quando ela está vazia. A
+    // chave continua a ser o nome, e é verificada à parte, pelo href.
+    const rotulosEsc = escFix.map((e) => ((e.designacao || '').trim() || e.nome.trim()));
 
     let f = await testarFormacao(browser, srv.url, false, 1440);
     verificar(`sem JS: ${escFix.length} cartões de escalão`,
       f.cartoes === escFix.length && f.cartoesVisiveis === escFix.length,
       'cartões ' + f.cartoes + ', visíveis ' + f.cartoesVisiveis);
-    verificar('sem JS: os nomes são os do painel, pela mesma ordem',
-      JSON.stringify(f.lidos.map((c) => c.nome)) === JSON.stringify(nomesEsc),
+    verificar('sem JS: os nomes mostrados são as designações do painel, pela mesma ordem',
+      JSON.stringify(f.lidos.map((c) => c.nome)) === JSON.stringify(rotulosEsc),
       JSON.stringify(f.lidos.map((c) => c.nome)));
+    verificar('sem JS: nenhum Sub-X sobra ao lado da designação',
+      f.cartoesComIdade === 0, 'cartões com category-card__age: ' + f.cartoesComIdade);
     verificar('sem JS: nenhum estado vazio visível com escalões', !f.vazioVisivel);
     verificar('sem JS: campo vazio não produz elemento',
       (function () {
-        const c = f.lidos.find((x) => x.nome === 'TESTE-SO-NOME');
-        return c && c.designacao === null && c.faixa === null
+        const c = f.lidos.find((x) => x.escalaoDoUrl === 'TESTE-SO-NOME');
+        return c && c.nome === 'TESTE-SO-NOME' && c.faixa === null
           && c.descricao === null && c.itens === null;
-      })(), JSON.stringify(f.lidos.find((x) => x.nome === 'TESTE-SO-NOME')));
+      })(), JSON.stringify(f.lidos.find((x) => x.escalaoDoUrl === 'TESTE-SO-NOME')));
     verificar('sem JS: nenhuma lista vazia em cartão nenhum', f.listasVazias === 0);
     verificar('sem JS: o cartão completo tem os cinco itens, nesta ordem',
       (function () {
-        const c = f.lidos.find((x) => x.nome === 'TESTE-COMPLETO');
+        const c = f.lidos.find((x) => x.escalaoDoUrl === 'TESTE-COMPLETO');
         return c && JSON.stringify(c.itens) === JSON.stringify([
           'TESTE HORARIO DE TREINOS', 'Treinador: TESTE TREINADOR',
           'TESTE COMPETICAO DO ESCALAO', 'TESTE LOCAL DO ESCALAO', '12 atletas inscritos']);
-      })(), JSON.stringify((f.lidos.find((x) => x.nome === 'TESTE-COMPLETO') || {}).itens));
+      })(), JSON.stringify((f.lidos.find((x) => x.escalaoDoUrl === 'TESTE-COMPLETO') || {}).itens));
     verificar('sem JS: competição e local sozinhos produzem só os seus itens',
       (function () {
-        const c = f.lidos.find((x) => x.nome === 'TESTE-COMP-LOCAL');
+        const c = f.lidos.find((x) => x.escalaoDoUrl === 'TESTE-COMP-LOCAL');
         return c && JSON.stringify(c.itens) === JSON.stringify(['TESTE SO COMPETICAO', 'TESTE SO LOCAL']);
       })());
     verificar('sem JS: nenhum "0 atletas inscritos" na página',
@@ -11411,20 +11426,20 @@ async function testarAdminHistoria(browser, url) {
       && !f.texto.includes('muitos atletas'));
     verificar('sem JS: o escalão com atletas 0, "0", negativo e inválido não tem lista',
       ['TESTE-ZERO-NUMERO', 'TESTE-ZERO-TEXTO', 'TESTE-ATLETAS-NEGATIVO', 'TESTE-ATLETAS-INVALIDO']
-        .every((n) => (f.lidos.find((x) => x.nome === n) || {}).itens === null));
+        .every((n) => (f.lidos.find((x) => x.escalaoDoUrl === n) || {}).itens === null));
     verificar('sem JS: só o escalão em destaque tem badge e classe',
       f.lidos.filter((c) => c.destaque).length === 1
       && f.lidos.filter((c) => c.badge).length === 1
-      && (f.lidos.find((c) => c.destaque) || {}).nome === 'TESTE-DESTAQUE');
+      && (f.lidos.find((c) => c.destaque) || {}).escalaoDoUrl === 'TESTE-DESTAQUE');
     verificar('sem JS: cada cartão tem uma ligação <a> a sério',
       f.focaveis === escFix.length
       && f.lidos.every((c) => c.ligacaoTag === 'A' && c.href.startsWith('escalao.html?escalao=')));
     verificar('sem JS: a ligação do nome difícil volta a dar o nome exacto',
       (function () {
-        const c = f.lidos.find((x) => x.nome === 'TESTE A&B/C 1');
+        const c = f.lidos.find((x) => x.escalaoDoUrl === 'TESTE A&B/C 1');
         return c && c.href === 'escalao.html?escalao=TESTE%20A%26B%2FC%201'
           && c.escalaoDoUrl === 'TESTE A&B/C 1';
-      })(), JSON.stringify(f.lidos.find((x) => x.nome === 'TESTE A&B/C 1')));
+      })(), JSON.stringify(f.lidos.find((x) => x.escalaoDoUrl === 'TESTE A&B/C 1')));
     verificar('sem JS: o URLSearchParams recupera todos os nomes',
       JSON.stringify(f.lidos.map((c) => c.escalaoDoUrl)) === JSON.stringify(nomesEsc));
     verificar('sem JS: nenhum dado pessoal de atleta na formacao.html',
@@ -11441,9 +11456,11 @@ async function testarAdminHistoria(browser, url) {
     // água prova-o: se o JavaScript reescrevesse a grelha, desaparecia.
     const fmcFich = path.join(raiz, 'formacao.html');
     const fmcAntes = fs.readFileSync(fmcFich, 'utf8');
+    // A marca vai no h3, que e o elemento que agora leva o rotulo. O
+    // TESTE-COMPLETO tem designacao, por isso e ela que la esta escrita.
     fs.writeFileSync(fmcFich, fmcAntes.replace(
-      '<div class="category-card__age">TESTE-COMPLETO</div>',
-      '<div class="category-card__age">TESTE-COMPLETO</div><!--MARCA-->'));
+      '<h3 class="category-card__name">TESTE DESIGNACAO</h3>',
+      '<h3 class="category-card__name">TESTE DESIGNACAO</h3><!--MARCA-->'));
     f = await testarFormacao(browser, srv.url, true, 1440);
     verificar('com JS: o bloco gerado e atual não é redesenhado',
       fs.readFileSync(fmcFich, 'utf8').includes('<!--MARCA-->')

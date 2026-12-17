@@ -111,8 +111,20 @@
   // HERO
   // --------------------------------------------------
   function populateHero(escalao) {
-    document.getElementById('escHeroBadge').textContent = escalao.nome;
-    document.getElementById('escHeroTitle').textContent = escalao.designacao;
+    // A DESIGNAÇÃO SUBSTITUI O Sub-X, aqui como nos cartões.
+    //
+    // O herói mostrava os dois: o nome na insígnia e a designação no título.
+    // Quando a designação existe, é ela o nome do escalão para quem lê, e a
+    // insígnia deixa de ter o que dizer — fica escondida em vez de repetir a
+    // chave interna.
+    //
+    // Sem designação, a insígnia desaparece à mesma e o nome sobe para o
+    // título: assim um escalão sem designação continua a ter um título, em
+    // vez de ter uma insígnia e um título vazio.
+    var _rotulo = String(escalao.designacao || '').trim() || escalao.nome;
+    var _badge  = document.getElementById('escHeroBadge');
+    if (_badge) { _badge.textContent = ''; _badge.style.display = 'none'; }
+    document.getElementById('escHeroTitle').textContent = _rotulo;
     document.getElementById('escHeroFaixa').textContent = escalao.faixa;
     // Só se mostra o que existir de facto. Sem contagem publicada não se
     // escreve "0 atletas", que soa a escalão sem ninguém quando o que se
@@ -414,8 +426,12 @@
       return;
     }
 
-    // Page title
-    document.title = escalaoNome + ' – Juventude Sport Campinense';
+    // Page title — o rótulo, não a chave. O separador do browser e as
+    // partilhas passam a dizer "Benjamins" e não "Sub-11", como o resto da
+    // página. O endereço continua a levar a chave: é por ela que a página
+    // encontra o escalão.
+    document.title = (String(escalaoObj.designacao || '').trim() || escalaoNome)
+      + ' – Juventude Sport Campinense';
 
     // Hero
     populateHero(escalaoObj);

@@ -57,7 +57,7 @@ $desde  = isset($desde)  ? (string)$desde  : '';
               <span>&#128205; <?= jsc_esc($e['local']) ?></span>
 <?php     endif; ?>
 <?php     if ($e['escalao'] !== ''): ?>
-              <span>&#127942; <?= jsc_esc($e['escalao']) ?></span>
+              <span>&#127942; <?= jsc_esc(jsc_escalao_rotulo($e['escalao'], $escaloesMapa)) ?></span>
 <?php     endif; ?>
             </p>
 <?php   endif; ?>

@@ -34,10 +34,13 @@ $gerado = isset($gerado) ? (string)$gerado : '';
 <?php   if ($e['destaque']): ?>
           <div class="category-card__badge">Destaque</div>
 <?php   endif; ?>
-          <div class="category-card__age"><?= jsc_esc($e['nome']) ?></div>
-<?php   if ($e['designacao'] !== ''): ?>
-          <h3 class="category-card__name"><?= jsc_esc($e['designacao']) ?></h3>
-<?php   endif; ?>
+<?php   // A DESIGNAÇÃO SUBSTITUI O Sub-X, não o acompanha.
+        // O cartão mostrava os dois: "Sub-11" em cima, pequeno, e
+        // "Benjamins" como título. Passa a mostrar só o nome por que o
+        // clube trata o escalão. Quando a designação está vazia, mostra-se
+        // o nome — um cartão sem título nenhum seria pior.
+        $rotulo = $e['designacao'] !== '' ? $e['designacao'] : $e['nome']; ?>
+          <h3 class="category-card__name"><?= jsc_esc($rotulo) ?></h3>
 <?php   if ($e['faixa'] !== ''): ?>
           <p class="category-card__age-range"><?= jsc_esc($e['faixa']) ?></p>
 <?php   endif; ?>

@@ -46,7 +46,7 @@ $desde  = isset($desde)  ? (string)$desde  : '';
             <p class="agenda-card__meta"><?= $e['hora'] !== '' ? '&#128337; ' . jsc_esc($e['hora']) : '' ?><?= ($e['hora'] !== '' && $e['local'] !== '') ? ' &nbsp;·&nbsp; ' : '' ?><?= $e['local'] !== '' ? '&#128205; ' . jsc_esc($e['local']) : '' ?></p>
 <?php   endif; ?>
 <?php   if ($e['escalao'] !== ''): ?>
-            <p class="agenda-card__meta">&#127942; <?= jsc_esc($e['escalao']) ?></p>
+            <p class="agenda-card__meta">&#127942; <?= jsc_esc(jsc_escalao_rotulo($e['escalao'], $escaloesMapa)) ?></p>
 <?php   endif; ?>
           </div>
         </div>
