@@ -516,8 +516,11 @@ function desenharSeparadores() {
   // terminar — não se mexe: os separadores que estão no ficheiro ficam, e a
   // página não pisca para vazio. Assim que houver dados, mandam eles.
   if (!nomes.length) return;
+  // O data-escalao leva a CHAVE (Sub-17), porque é por ela que se vai buscar
+  // a classificação; o que se lê no separador é a designação (Juvenis). O
+  // 'Seniores' não está no dicionário dos escalões e fica como está.
   barra.innerHTML = nomes.map(nome =>
-    `<button class="tab${nome === escalaoActivo ? ' active' : ''}" data-escalao="${jscEsc(nome)}">${jscEsc(nome)}</button>`
+    `<button class="tab${nome === escalaoActivo ? ' active' : ''}" data-escalao="${jscEsc(nome)}">${jscEsc(jscEscalaoRotulo(nome))}</button>`
   ).join('');
   if (nomes.indexOf(escalaoActivo) === -1) {
     escalaoActivo = nomes[0];

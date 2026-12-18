@@ -877,24 +877,26 @@ ul { list-style: none; }
   border-radius: 12px;
 }
 
+/* O Sub-X deixou de ser desenhado: a designação ocupa o lugar dele. Esta
+   regra fica como rede de segurança para os blocos que o servidor gerou
+   ANTES desta alteração e que continuam no HTML até à próxima publicação —
+   sem ela, o cartão mostrava os dois nomes durante esse intervalo. Pode
+   sair daqui quando já não houver páginas antigas por publicar. */
 .category-card__age {
+  display: none;
+}
+
+/* O nome do escalão herda o peso que o Sub-X tinha: é o que o visitante lê
+   primeiro no cartão. Medido com os sete nomes reais (Pré-Petizes a
+   Juniores) a 1440 px, 390 px e 320 px — nenhum transborda nem parte em
+   duas linhas. */
+.category-card__name {
   font-family: var(--font-display);
   font-size: var(--t-12);
   color: var(--yellow);
-  line-height: 1;
-  margin-bottom: 8px;
-}
-
-.category-card--featured .category-card__age {
-  color: var(--blue);
-}
-
-.category-card__name {
-  font-family: var(--font-display);
-  font-size: var(--t-8);
-  color: var(--white);
+  line-height: 1.05;
   letter-spacing: 1px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .category-card--featured .category-card__name { color: var(--blue); }
