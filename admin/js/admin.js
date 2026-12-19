@@ -586,7 +586,7 @@ function renderDashboard() {
   tbody.innerHTML = DB.inscricoes.slice(0, 4).map(i => `
     <tr>
       <td>${jscEsc(i.nome)}</td>
-      <td>${jscEsc(i.escalao)}</td>
+      <td>${jscEsc(_escRotulo(i.escalao))}</td>
       <td>${jscEsc(fmtDate(i.data))}</td>
       <td>${statusBadge(i.estado)}</td>
     </tr>`).join('');
@@ -651,13 +651,17 @@ function renderChart() {
 function renderInscricoes(filterEscalao = '', filterEstado = '') {
   const tbody = document.querySelector('#inscTable tbody');
   let data = DB.inscricoes;
-  if (filterEscalao) data = data.filter(i => i.escalao === filterEscalao);
+  // Normalizado, como na exportação para CSV: o filtro oferece 'Sub-11' e um
+  // registo vindo do formulário do site pode ter 'sub11'. As outras listas do
+  // painel comparam à letra porque os dois lados são escritos aqui; as
+  // inscrições são as únicas que chegam de fora.
+  if (filterEscalao) data = data.filter(i => _escNorm(i.escalao) === _escNorm(filterEscalao));
   if (filterEstado)  data = data.filter(i => i.estado  === filterEstado);
 
   tbody.innerHTML = data.map(i => `
     <tr>
       <td><strong>${jscEsc(i.nome)}</strong></td>
-      <td>${jscEsc(i.escalao)}</td>
+      <td>${jscEsc(_escRotulo(i.escalao))}</td>
       <td>${jscEsc(i.idade)} anos</td>
       <td>${jscEsc(i.telefone)}</td>
       <td>${jscEsc(fmtDate(i.data))}</td>
@@ -851,7 +855,9 @@ window.exportarInscricoesCSV = function () {
   const escalao = document.getElementById('filterInscEscalao')?.value || '';
   const estado  = document.getElementById('filterInscEstado')?.value  || '';
   let data = DB.inscricoes;
-  if (escalao) data = data.filter(i => i.escalao === escalao);
+  // Comparar normalizado: o filtro oferece 'Sub-11' e um registo antigo pode
+  // ter 'sub11'. Sem isto, mostrava Benjamins na tabela e não filtrava nada.
+  if (escalao) data = data.filter(i => _escNorm(i.escalao) === _escNorm(escalao));
   if (estado)  data = data.filter(i => i.estado  === estado);
 
   const cols = ['id','nome','escalao','idade','posicao','pref','altura','peso',
@@ -900,7 +906,7 @@ window.verInscricao = function (id) {
     <div class="detail-grid">
       <div class="detail-item"><span class="detail-item__label">Nome</span><span class="detail-item__val">${jscEsc(i.nome)}</span></div>
       ${i.modalidade ? `<div class="detail-item"><span class="detail-item__label">Modalidade</span><span class="detail-item__val">${jscEsc(i.modalidade)}</span></div>` : ''}
-      <div class="detail-item"><span class="detail-item__label">Escalão</span><span class="detail-item__val">${jscEsc(i.escalao)}</span></div>
+      <div class="detail-item"><span class="detail-item__label">Escalão</span><span class="detail-item__val">${jscEsc(_escRotulo(i.escalao))}</span></div>
       ${i.nivel && i.nivel !== '—' ? `<div class="detail-item"><span class="detail-item__label">Nível</span><span class="detail-item__val">${jscEsc(i.nivel)}</span></div>` : ''}
       <div class="detail-item"><span class="detail-item__label">Idade</span><span class="detail-item__val">${jscEsc(i.idade)} anos</span></div>
       <div class="detail-item"><span class="detail-item__label">Posição</span><span class="detail-item__val">${jscEsc(i.posicao || '—')}</span></div>
@@ -1024,7 +1030,7 @@ window.eliminarInscricao = function (id) {
     </p>
     <div class="detail-grid">
       <div class="detail-item"><span class="detail-item__label">Atleta</span><span class="detail-item__val">${jscEsc(i.nome)}</span></div>
-      <div class="detail-item"><span class="detail-item__label">Escalão</span><span class="detail-item__val">${jscEsc(i.escalao)}</span></div>
+      <div class="detail-item"><span class="detail-item__label">Escalão</span><span class="detail-item__val">${jscEsc(_escRotulo(i.escalao))}</span></div>
       <div class="detail-item"><span class="detail-item__label">Encarregado</span><span class="detail-item__val">${jscEsc(i.nomeResp || '—')}</span></div>
       <div class="detail-item"><span class="detail-item__label">Data</span><span class="detail-item__val">${jscEsc(fmtDate(i.data))}</span></div>
       <div class="detail-item"><span class="detail-item__label">Estado</span><span class="detail-item__val">${statusBadge(i.estado)}</span></div>
@@ -1124,7 +1130,7 @@ function renderAtletas(query = '') {
     return `<tr${isAniversario ? ' style="background:#fffbeb"' : ''}>
       <td style="padding:6px 8px">${_atletaAvatar(a)}</td>
       <td><strong>${jscEsc(a.nome)}</strong>${jscEsc(isAniversario ? ' 🎂' : '')}</td>
-      <td>${jscEsc(a.escalao)}</td>
+      <td>${jscEsc(_escRotulo(a.escalao))}</td>
       <td>${jscEsc(a.posicao || '—')}</td>
       <td>${jscEsc(fmtNasc(a.dataNascimento))}${idade !== null ? ` <small style="color:#888">(${jscEsc(idade)} anos)</small>` : ''}</td>
       <td>${jscEsc(a.encarregado)}</td>
@@ -2707,10 +2713,42 @@ window.removeMensagem = async function (id) {
 //
 // Gémea do jscEscalaoRotulo() do js/html.js, mas a ler do DB do painel em vez
 // do armazém do browser. Quem mostra, traduz; quem compara, nunca.
+// A mesma chave escreve-se de mais do que uma maneira nos dados que já
+// existem: o painel grava 'Sub-11' e o formulário público do site grava
+// 'sub11'. Para MOSTRAR e para COMPARAR, as duas são o mesmo escalão, e é
+// isso que esta normalização diz — sem reescrever nada do que está gravado.
+function _escNorm(nome) {
+  return String(nome == null ? '' : nome).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+// A chave canónica, tal como está nos Escalões do painel. Devolve o que lhe
+// deram quando não reconhece — um escalão que já não existe continua a
+// aparecer como está em vez de desaparecer do registo.
+function _escChave(nome) {
+  const n = String(nome == null ? '' : nome).trim();
+  if (n === '' || n === 'Todos') return n;
+  const alvo = _escNorm(n);
+  const e = (DB.escaloes || []).find(x => x && _escNorm(x.nome) === alvo);
+  return e ? String(e.nome).trim() : n;
+}
+
+// A importação da FPF é o único sítio do painel onde a chave continua à
+// vista, e de propósito: o aviso de apagar diz «Apagar a classificação de
+// Sub-15», e as chaves gravadas chamam-se fpf_class_Sub-15. Se o cabeçalho
+// dissesse só «Iniciados», a pessoa não tinha como ligar uma coisa à outra
+// no momento em que confirma que apaga. Leva as duas: o nome por que o clube
+// trata o escalão, e a chave de que o resto do ecrã fala.
+function _escEtiquetaFPF(nome) {
+  const n = String(nome == null ? '' : nome).trim();
+  const r = _escRotulo(n);
+  return r === n ? n : r + ' · ' + n;
+}
+
 function _escRotulo(nome) {
   const n = String(nome == null ? '' : nome).trim();
   if (n === '' || n === 'Todos') return n;
-  const e = (DB.escaloes || []).find(x => x && String(x.nome || '').trim() === n);
+  const alvo = _escNorm(n);
+  const e = (DB.escaloes || []).find(x => x && _escNorm(x.nome) === alvo);
   const d = e ? String(e.designacao || '').trim() : '';
   return d !== '' ? d : n;
 }
@@ -2907,7 +2945,7 @@ function renderJogos(filterEscalao = '') {
   const jogoRow = (j) => `
       <tr>
         <td>${jscEsc(fmtDataJogo(j.data))}<br/><span style="font-size:0.75rem;color:var(--gray-text)">${jscEsc(j.hora)}</span></td>
-        <td>${jscEsc(j.escalao)}</td>
+        <td>${jscEsc(_escRotulo(j.escalao))}</td>
         <td style="${jscEsc(scRe.test(j.casa)?'font-weight:700;color:var(--blue)':'')}">${jscEsc(j.casa)}</td>
         <td style="${jscEsc(scRe.test(j.fora)?'font-weight:700;color:var(--blue)':'')}">${jscEsc(j.fora)}</td>
         <td style="text-align:center;font-size:1.1rem">${j.estado === 'Realizado'
@@ -3021,7 +3059,7 @@ window.registarResultado = function (id) {
   if (!j) return;
   openModal(`Registar Resultado`, `
     <p style="margin-bottom:16px;color:var(--gray-text);font-size:0.9rem">
-      ${jscEsc(j.escalao)} · ${jscEsc(fmtDataJogo(j.data))} · ${jscEsc(j.hora)}
+      ${jscEsc(_escRotulo(j.escalao))} · ${jscEsc(fmtDataJogo(j.data))} · ${jscEsc(j.hora)}
     </p>
     <div style="display:flex;align-items:center;gap:16px;justify-content:center;margin-bottom:20px">
       <div style="text-align:center">
@@ -3948,7 +3986,7 @@ function renderClassSyncRows() {
       : '';
     html += `<tr style="background:var(--blue);color:#fff">
       <td colspan="4" style="padding:8px 14px;font-weight:700;letter-spacing:0.5px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
-        <span>${jscEsc(escalao)}${escLast}</span>
+        <span>${jscEsc(_escEtiquetaFPF(escalao))}${escLast}</span>
         <span style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn-sm" style="background:var(--yellow);color:#001b4d;border:none;font-weight:700"
             onclick="abrirColar('${escalao}','class','')">&#128203; Colar classificação</button>
@@ -6653,7 +6691,7 @@ function renderTreinadores() {
       <div class="staff-info">
         <p class="staff-name">${jscEsc(t.nome)} ${t.ativo ? '' : '<span style="font-size:11px;color:#999">(inactivo)</span>'}</p>
         <p class="staff-cargo">${jscEsc(t.cargo)}</p>
-        <p class="staff-meta">📋 ${jscEsc(t.escalao)} · Desde ${jscEsc(t.desde)}</p>
+        <p class="staff-meta">📋 ${jscEsc(_escRotulo(t.escalao))} · Desde ${jscEsc(t.desde)}</p>
         <p class="staff-meta">📞 ${jscEsc(t.telefone)}</p>
         <div class="staff-actions">
           <button class="btn btn-sm" onclick="editTreinador(${i})">✏️</button>
@@ -7572,7 +7610,9 @@ async function _regDelete(tipo, id, detalhe) {
 }
 
 function _mapInscricaoServidor(item) {
-  const EMAP = { sub9:'Sub-9', sub11:'Sub-11', sub13:'Sub-13', sub15:'Sub-15', sub17:'Sub-17', sub19:'Sub-19' };
+  // Era um dicionário escrito à mão que ia do sub9 ao sub19: uma inscrição
+  // de Pré-Petizes ou de Petizes passava a direito e ficava 'sub5'. O
+  // _escChave() vai aos escalões do painel e apanha todos.
   let idade = '—';
   if (item.dataNasc) {
     const hoje = new Date(), n = new Date(item.dataNasc + 'T00:00:00');
@@ -7584,7 +7624,7 @@ function _mapInscricaoServidor(item) {
     id:         item.id,
     nome:       item.nome        || '—',
     modalidade: item.modalidade  || 'Futebol',
-    escalao:    EMAP[item.escalao] || item.escalao || '—',
+    escalao:    _escChave(item.escalao) || '—',
     nivel:      item.nivel       || '—',
     idade,
     dataNasc:   item.dataNasc    || '',
