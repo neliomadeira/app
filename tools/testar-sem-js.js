@@ -2095,15 +2095,25 @@ async function testarSelectsDeEscalao(browser, url) {
     r.editarEvento = ler('mEvEscalao');
     closeModal();
 
-    // Um nome de escalão com & : o escape passou a ser no texto da opção, e o
-    // valor devolvido tem de continuar a ser o nome tal como está nos dados.
-    DB.escaloes.unshift({ nome: 'TESTE A & B', designacao: '' });
+    // Um escalão com & no nome E na designação. O que se lê na opção é a
+    // DESIGNAÇÃO, e é ela que tem de ir escapada; o valor devolvido tem de
+    // continuar a ser o NOME tal como está nos dados.
+    DB.escaloes.unshift({ nome: 'TESTE A & B', designacao: 'TESTE C & D' });
     editTreinador(-1);
     const sel = document.getElementById('mTEscalao');
     const opt = Array.from(sel.options).find((o) => o.textContent.indexOf('&') !== -1);
-    r.comAmp = opt ? { texto: opt.textContent, html: opt.innerHTML } : null;
+    r.comAmp = opt ? { texto: opt.textContent, html: opt.innerHTML, valor: opt.value } : null;
     sel.value = 'TESTE A & B';
     r.valorComAmp = sel.value;
+    closeModal();
+
+    // E um escalão SEM designação continua a mostrar o nome — a regra do site
+    // inteiro: sem designação preenchida, mostra-se o nome.
+    DB.escaloes.unshift({ nome: 'TESTE SEM DESIGNACAO', designacao: '' });
+    editTreinador(-1);
+    const sel2 = document.getElementById('mTEscalao');
+    const opt2 = Array.from(sel2.options).find((o) => o.value === 'TESTE SEM DESIGNACAO');
+    r.semDesignacao = opt2 ? opt2.textContent : null;
     closeModal();
 
     return r;
@@ -7802,11 +7812,20 @@ async function testarAdminHistoria(browser, url) {
       verificar('admin.js: nenhuma chamada a _escOpts() vai escapada em jscEsc()',
         !/jscEsc\(_escOpts\(/.test(fonte),
         (fonte.match(/jscEsc\(_escOpts\(/g) || []).length + ' ocorrência(s)');
-      verificar('admin.js: as sete chamadas a _escOpts() inserem markup directamente',
-        (fonte.match(/\$\{_escOpts\(/g) || []).length === 7,
-        (fonte.match(/\$\{_escOpts\(/g) || []).length + ' de 7');
-      verificar('admin.js: o _escOpts escapa o nome do escalão, não o literal selected',
-        /<option\$\{n===current\?' selected':''\}>\$\{jscEsc\(n\)\}<\/option>/.test(fonte));
+      // Eram sete; passaram a nove quando os filtros das Inscrições e da
+      // Agenda deixaram de estar escritos à mão no admin/index.html.
+      verificar('admin.js: as nove chamadas a _escOpts() inserem markup directamente',
+        (fonte.match(/\$\{_escOpts\(/g) || []).length === 9,
+        (fonte.match(/\$\{_escOpts\(/g) || []).length + ' de 9');
+      // A opção passou a ter duas coisas vindas dos dados — o nome, no value,
+      // e o rótulo, no texto — e as duas têm de ir escapadas. O ' selected'
+      // é um literal do código e não leva escape nenhum: escapá-lo punha
+      // ' selected' como texto dentro da etiqueta.
+      verificar('admin.js: o _escOpts escapa o nome e o rótulo, não o literal selected',
+        /<option value="\$\{jscEsc\(e\.nome\)\}"\$\{e\.nome===current\?' selected':''\}>\$\{jscEsc\(rotulo\)\}<\/option>/.test(fonte));
+      verificar('admin.js: o value da opção é o NOME, não o rótulo',
+        /value="\$\{jscEsc\(e\.nome\)\}"/.test(fonte)
+        && !/value="\$\{jscEsc\(rotulo\)\}"/.test(fonte));
 
       const e = await testarSelectsDeEscalao(browser, srv.url);
       const N = e.noDB.length;
@@ -7838,11 +7857,15 @@ async function testarAdminHistoria(browser, url) {
         e.escalaoDepoisDeGuardar === 'Sub-17',
         'ficou: ' + JSON.stringify(e.escalaoDepoisDeGuardar));
 
-      verificar('um escalão chamado "TESTE A & B" aparece com o & correcto',
-        e.comAmp && e.comAmp.texto === 'TESTE A & B' && e.comAmp.html === 'TESTE A &amp; B',
+      verificar('a designação "TESTE C & D" aparece na opção com o & correcto',
+        e.comAmp && e.comAmp.texto === 'TESTE C & D' && e.comAmp.html === 'TESTE C &amp; D',
         JSON.stringify(e.comAmp));
+      verificar('e o valor da opção é o NOME, com o & intacto',
+        e.comAmp && e.comAmp.valor === 'TESTE A & B', JSON.stringify(e.comAmp));
       verificar('e o valor devolvido pelo select é o nome tal como está nos dados',
         e.valorComAmp === 'TESTE A & B', JSON.stringify(e.valorComAmp));
+      verificar('um escalão sem designação continua a mostrar o nome',
+        e.semDesignacao === 'TESTE SEM DESIGNACAO', JSON.stringify(e.semDesignacao));
 
       verificar('sem erros de JavaScript no painel durante a medição',
         e.erros.length === 0, e.erros.join(' / '));

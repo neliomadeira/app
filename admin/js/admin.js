@@ -2697,14 +2697,39 @@ window.removeMensagem = async function (id) {
 //
 // O escape faz-se aqui, onde é devido: no NOME, que é texto dentro da opção. O
 // ' selected' é um literal do código e não precisa de escape nenhum. A opção
-// continua sem atributo value, pelo que select.value devolve o nome tal como
-// está nos dados — o formato não muda.
+// passa a ter atributo value com o NOME (Sub-11) e a mostrar a DESIGNAÇÃO
+// (Benjamins). O select.value continua a devolver o nome tal como está nos
+// dados — o formato guardado não muda, muda só o que a pessoa lê. Sem
+// designação preenchida mostra-se o nome.
+// O nome por que o clube trata o escalão, para MOSTRAR. O 'Todos' não é um
+// escalão — é o valor que um evento guarda quando diz respeito ao clube
+// inteiro — e fica como está. Sem designação preenchida devolve o nome.
+//
+// Gémea do jscEscalaoRotulo() do js/html.js, mas a ler do DB do painel em vez
+// do armazém do browser. Quem mostra, traduz; quem compara, nunca.
+function _escRotulo(nome) {
+  const n = String(nome == null ? '' : nome).trim();
+  if (n === '' || n === 'Todos') return n;
+  const e = (DB.escaloes || []).find(x => x && String(x.nome || '').trim() === n);
+  const d = e ? String(e.designacao || '').trim() : '';
+  return d !== '' ? d : n;
+}
+
 function _escOpts(current, includeAll) {
-  let nomes = DB.escaloes.map(e => e.nome)
-    .sort((a,b) => (parseInt(a.replace(/\D/g,''))||0) - (parseInt(b.replace(/\D/g,''))||0));
-  if (!nomes.length) nomes = ['Sub-9','Sub-11','Sub-13','Sub-15','Sub-17','Sub-19'];
-  if (includeAll) nomes = ['Todos', ...nomes];
-  return nomes.map(n => `<option${n===current?' selected':''}>${jscEsc(n)}</option>`).join('');
+  let lista = DB.escaloes
+    .map(e => ({ nome: String(e.nome || ''), designacao: String(e.designacao || '').trim() }))
+    .filter(e => e.nome !== '')
+    .sort((a,b) => (parseInt(a.nome.replace(/\D/g,''))||0) - (parseInt(b.nome.replace(/\D/g,''))||0));
+  if (!lista.length) {
+    lista = ['Sub-9','Sub-11','Sub-13','Sub-15','Sub-17','Sub-19']
+      .map(n => ({ nome: n, designacao: '' }));
+  }
+  if (includeAll) lista = [{ nome: 'Todos', designacao: '' }, ...lista];
+  return lista.map(e => {
+    // O que se LÊ é a designação; o que se GUARDA continua a ser o nome.
+    const rotulo = e.designacao !== '' ? e.designacao : e.nome;
+    return `<option value="${jscEsc(e.nome)}"${e.nome===current?' selected':''}>${jscEsc(rotulo)}</option>`;
+  }).join('');
 }
 
 // Refreshes all static escalão selects/tabs (plantelEscalao, filterJogoEscalao, atletasEscalaoTabs)
@@ -2721,13 +2746,35 @@ function _refreshEscalaoSelects() {
     jogoFilter.innerHTML = `<option value="">Todos os escalões</option>${_escOpts(cur)}`;
     if (!jogoFilter.value) jogoFilter.value = '';
   }
+  // Estes dois filtros estavam escritos à mão no admin/index.html e nunca
+  // eram tocados: ficaram com Sub-9 a Sub-19 e sem os Pré-Petizes nem os
+  // Petizes, que assim não se podiam filtrar.
+  const inscFilter = document.getElementById('filterInscEscalao');
+  if (inscFilter) {
+    const cur = inscFilter.value;
+    inscFilter.innerHTML = `<option value="">Todos os escalões</option>${_escOpts(cur)}`;
+    inscFilter.value = cur;
+  }
+  const agendaFilter = document.getElementById('filterAgendaEscalao');
+  if (agendaFilter) {
+    const cur = agendaFilter.value;
+    // O 'Todos' no fim não é "todos os escalões": é o valor que um evento
+    // guarda quando diz respeito ao clube inteiro. Fica onde estava.
+    agendaFilter.innerHTML = `<option value="">Todos os escalões</option>${_escOpts(cur)}`
+      + `<option value="Todos"${cur === 'Todos' ? ' selected' : ''}>Todos</option>`;
+    agendaFilter.value = cur;
+  }
   const atTabs = document.getElementById('atletasEscalaoTabs');
   if (atTabs) {
-    const nomes = DB.escaloes.map(e => e.nome)
-      .sort((a,b) => (parseInt(a.replace(/\D/g,''))||0) - (parseInt(b.replace(/\D/g,''))||0));
+    const lista = DB.escaloes
+      .map(e => ({ nome: String(e.nome || ''), designacao: String(e.designacao || '').trim() }))
+      .filter(e => e.nome !== '')
+      .sort((a,b) => (parseInt(a.nome.replace(/\D/g,''))||0) - (parseInt(b.nome.replace(/\D/g,''))||0));
     const cur = _atletaEscalaoFiltro;
+    // O data-escalao leva o nome e ia por escapar: um nome com aspas partia
+    // o atributo. O que se lê no separador é a designação.
     atTabs.innerHTML = `<button class="tab-filter${jscEsc(!cur?' active':'')}" data-escalao="">Todos</button>`
-      + nomes.map(n => `<button class="tab-filter${jscEsc(n===cur?' active':'')}" data-escalao="${n}">${n}</button>`).join('');
+      + lista.map(e => `<button class="tab-filter${jscEsc(e.nome===cur?' active':'')}" data-escalao="${jscEsc(e.nome)}">${jscEsc(e.designacao !== '' ? e.designacao : e.nome)}</button>`).join('');
   }
 }
 
@@ -6715,7 +6762,7 @@ function renderAgenda() {
       <div class="agenda-body">
         <span class="agenda-tipo-badge ${jscEsc(e.tipo)}">${jscEsc(e.tipo)}</span>
         <p class="agenda-title">${jscEsc(e.titulo)}</p>
-        <p class="agenda-meta">📍 ${jscEsc(e.local)} · 👥 ${jscEsc(e.escalao)}</p>
+        <p class="agenda-meta">📍 ${jscEsc(e.local)} · 👥 ${jscEsc(_escRotulo(e.escalao))}</p>
         ${e.descricao ? `<p class="agenda-meta">${jscEsc(e.descricao)}</p>` : ''}
         <div class="agenda-actions">
           <button class="btn btn-sm" onclick="editEvento(${DB.agenda.indexOf(e)})">✏️ Editar</button>
