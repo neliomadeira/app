@@ -945,8 +945,18 @@ window.aprovarInscricao = async function (id) {
     }
     i.estado = 'Aprovado';
     if (!DB.atletas.find(a => a.nome === i.nome)) {
+      // O escalão vai pela CHAVE CANÓNICA, não como está na inscrição.
+      //
+      // O formulário do site grava 'sub11' e os escalões do painel chamam-se
+      // 'Sub-11'. Copiado tal e qual, o atleta nascia com 'sub11' e não
+      // pertencia a escalão nenhum: não aparecia no plantel dos Benjamins,
+      // nem na página do escalão, nem na contagem de atletas inscritos. E
+      // nada o denunciava, porque a ficha dele mostrava o escalão na mesma.
+      //
+      // O _escChave() devolve o nome tal como está nos Escalões; um escalão
+      // que não reconheça fica como está, para não inventar nada.
       DB.atletas.push({
-        id: DB.atletas.length + 1, nome: i.nome, escalao: i.escalao,
+        id: DB.atletas.length + 1, nome: i.nome, escalao: _escChave(i.escalao),
         posicao: i.posicao, idade: i.idade, encarregado: i.nomeResp || '—',
         telefone: i.telefone, estado: 'Activo'
       });
@@ -1130,7 +1140,9 @@ function renderAtletas(query = '') {
     return `<tr${isAniversario ? ' style="background:#fffbeb"' : ''}>
       <td style="padding:6px 8px">${_atletaAvatar(a)}</td>
       <td><strong>${jscEsc(a.nome)}</strong>${jscEsc(isAniversario ? ' 🎂' : '')}</td>
-      <td>${jscEsc(_escRotulo(a.escalao))}</td>
+      <td>${jscEsc(_escRotulo(a.escalao))}${_escDesalinhado(a.escalao)
+        ? ` <span title="O escalão deste atleta está gravado como &quot;${jscEsc(a.escalao)}&quot; e os Escalões chamam-lhe &quot;${jscEsc(_escChave(a.escalao))}&quot;. São textos diferentes, por isso ele não aparece no plantel do escalão no site. Abra a ficha dele e volte a escolher o escalão para corrigir." style="cursor:help">&#9888;</span>`
+        : ''}</td>
       <td>${jscEsc(a.posicao || '—')}</td>
       <td>${jscEsc(fmtNasc(a.dataNascimento))}${idade !== null ? ` <small style="color:#888">(${jscEsc(idade)} anos)</small>` : ''}</td>
       <td>${jscEsc(a.encarregado)}</td>
@@ -2742,6 +2754,18 @@ function _escEtiquetaFPF(nome) {
   const n = String(nome == null ? '' : nome).trim();
   const r = _escRotulo(n);
   return r === n ? n : r + ' · ' + n;
+}
+
+// Um escalão que É o escalão certo mas não está escrito como ele: 'sub11'
+// onde os Escalões dizem 'Sub-11'. O site compara à letra, por isso um
+// atleta assim não aparece no plantel — e desde que o painel passou a
+// mostrar a designação, deixou de haver sinal nenhum de que isto acontece.
+// Daí a marca na tabela dos Atletas. Esta função só LÊ; não corrige nada.
+function _escDesalinhado(nome) {
+  const n = String(nome == null ? '' : nome).trim();
+  if (n === '' || n === 'Todos') return false;
+  const c = _escChave(n);
+  return c !== n;
 }
 
 function _escRotulo(nome) {
