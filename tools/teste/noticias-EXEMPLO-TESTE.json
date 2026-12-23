@@ -558,6 +558,21 @@
       "destaque": false
     },
     {
+      "id": 9901,
+      "nome": "TESTE-SEM-FORMACAO",
+      "designacao": "TESTE EQUIPA DE FUTSAL",
+      "faixa": "Seniores",
+      "atletas": 5,
+      "treinador": "TESTE TREINADOR FUTSAL",
+      "treinos": "",
+      "competicao": "",
+      "local": "",
+      "descricao": "Equipa que nao e de formacao: nao tem cartao na formacao.html.",
+      "destaque": false,
+      "formacao": false,
+      "modalidade": "Futsal"
+    },
+    {
       "id": 910,
       "nome": "",
       "designacao": "TESTE SEM NOME NAO APARECE",

@@ -547,8 +547,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const raw = localStorage.getItem('db_escaloes');
     const grid = document.getElementById('categoriesGrid');
     if (grid && raw) {
+      // Gémeo do jsc_escalao_na_formacao() do api/conteudo.php: uma equipa
+      // com formacao === false não tem cartão aqui. Ausente quer dizer sim,
+      // para nenhum escalão que já existe desaparecer. Se os dois divergirem,
+      // a grelha desenhada pelo browser fica diferente da que o servidor
+      // escreveu — e a bateria compara-as cartão a cartão.
       const lista = JSON.parse(raw)
-        .filter(e => e && (e.nome || '').toString().trim() !== '');
+        .filter(e => e && (e.nome || '').toString().trim() !== '')
+        .filter(e => e.formacao !== false && e.formacao !== 0 && e.formacao !== '0'
+                  && e.formacao !== '' && e.formacao !== 'false');
 
       // Se o servidor já escreveu esta grelha e ela continua a servir, não se
       // lhe toca: o visitante já a está a ver, sem JavaScript nenhum.

@@ -686,6 +686,29 @@ function jsc_escalao_rotulo($nome, array $mapa) {
 //
 // Um escalão sem nome é descartado: sem nome não há ligação possível nem
 // título para o cartão.
+// Nem toda a equipa do clube e um escalao de formacao. O futsal feminino tem
+// plantel, jogos e classificacao como qualquer outra, mas nao e formacao e
+// nao pode aparecer entre os cartoes da formacao.html.
+//
+// A marca e o campo 'formacao'. AUSENTE QUER DIZER SIM: todos os escaloes que
+// ja existem continuam a aparecer sem se lhes tocar. So um false explicito
+// tira a equipa dos cartoes — e tira SO dos cartoes: a pagina da equipa, o
+// separador nos resultados, a agenda e a pesquisa continuam todos a funcionar.
+function jsc_escalao_na_formacao($e) {
+    if (!is_array($e)) return false;
+    if (!array_key_exists('formacao', $e)) return true;
+    return $e['formacao'] !== false && $e['formacao'] !== 0 && $e['formacao'] !== '0'
+        && $e['formacao'] !== '' && $e['formacao'] !== 'false';
+}
+
+// A modalidade decide as posicoes do plantel. Ausente quer dizer Futebol,
+// que e o que o clube tinha ate agora.
+function jsc_escalao_modalidade($e) {
+    $m = (is_array($e) && isset($e['modalidade']) && is_string($e['modalidade']))
+       ? trim($e['modalidade']) : '';
+    return $m !== '' ? $m : 'Futebol';
+}
+
 function jsc_escaloes(array $conteudo) {
     $lista = (isset($conteudo['escaloes']) && is_array($conteudo['escaloes']))
            ? $conteudo['escaloes'] : [];
@@ -699,6 +722,8 @@ function jsc_escaloes(array $conteudo) {
         if (!is_array($e)) continue;
         $nome = $texto($e, 'nome');
         if ($nome === '') continue;
+        // Uma equipa que nao e de formacao nao tem cartao na formacao.html.
+        if (!jsc_escalao_na_formacao($e)) continue;
 
         // Os itens da lista do cartão, pela ordem em que aparecem. Só entram
         // os que têm valor; se não entrar nenhum, não há <ul>.

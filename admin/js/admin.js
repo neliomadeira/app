@@ -1182,9 +1182,7 @@ document.getElementById('btnNovoAtleta')?.addEventListener('click', () => {
       <div class="modal-field"><label>Posição</label>
         <select class="form-input" id="mPosicao">
           <option value="">—</option>
-          <option>Guarda-redes</option><option>Defesa Direito</option><option>Defesa Esquerdo</option>
-          <option>Central</option><option>Médio Defensivo</option><option>Médio</option>
-          <option>Extremo</option><option>Avançado</option>
+          ${_posOpts('')}
         </select>
       </div>
       <div class="modal-field"><label>Data de Nascimento</label>
@@ -1318,8 +1316,8 @@ window.editAtleta = function (id) {
     <div class="modal-row">
       <div class="modal-field"><label>Posição</label>
         <select class="form-input" id="mPosicao">
-          ${['—','Guarda-redes','Defesa Direito','Defesa Esquerdo','Central','Médio Defensivo','Médio','Extremo','Avançado'].map(p =>
-            `<option${jscEsc((p===(a.posicao||'—'))?' selected':'')}>${jscEsc(p)}</option>`).join('')}
+          <option value="">—</option>
+          ${_posOpts(a.posicao)}
         </select>
       </div>
       <div class="modal-field"><label>Data de Nascimento</label>
@@ -2750,6 +2748,28 @@ function _escChave(nome) {
 // dissesse só «Iniciados», a pessoa não tinha como ligar uma coisa à outra
 // no momento em que confirma que apaga. Leva as duas: o nome por que o clube
 // trata o escalão, e a chave de que o resto do ecrã fala.
+// As posições que um atleta pode ter. Estavam escritas duas vezes, à mão, nos
+// dois formulários, e só tinham as do futebol de 11 — num plantel de futsal
+// não havia maneira de dizer que alguém é ala ou pivô.
+//
+// O guarda-redes é o mesmo nas duas modalidades e por isso aparece uma só vez.
+// Devolve MARKUP: quem a usa insere-a directamente, sem jscEsc() à volta —
+// envolvê-la punha as etiquetas como texto e o campo abria vazio. O escape
+// faz-se aqui, no texto de cada opção.
+const _POSICOES = [
+  ['Futebol 11', ['Guarda-redes', 'Defesa Direito', 'Defesa Esquerdo', 'Central',
+                  'Médio Defensivo', 'Médio', 'Extremo', 'Avançado']],
+  ['Futsal',     ['Fixo', 'Ala', 'Pivô', 'Universal']],
+];
+
+function _posOpts(current) {
+  const cur = String(current == null ? '' : current).trim();
+  return _POSICOES.map(([grupo, lista]) =>
+    `<optgroup label="${jscEsc(grupo)}">`
+    + lista.map(p => `<option${p === cur ? ' selected' : ''}>${jscEsc(p)}</option>`).join('')
+    + '</optgroup>').join('');
+}
+
 function _escEtiquetaFPF(nome) {
   const n = String(nome == null ? '' : nome).trim();
   const r = _escRotulo(n);
@@ -2868,7 +2888,8 @@ function renderEscaloes() {
 window.editEscalao = function(idx) {
   const e = idx >= 0 ? DB.escaloes[idx] : {
     nome:'Sub-X', designacao:'', faixa:'', atletas:0,
-    treinador:'', treinos:'', descricao:'', destaque:false
+    treinador:'', treinos:'', descricao:'', destaque:false,
+    formacao:true, modalidade:'Futebol'
   };
   // Sugestões, não uma lista fechada: o clube pode ter escalões fora da
   // escada habitual (femininos, sub-23, equipas B) e não deve ficar preso.
@@ -2897,11 +2918,27 @@ window.editEscalao = function(idx) {
     </div>
     <div class="modal-field"><label>Descrição (aparece no site)</label>
       <textarea class="form-input" id="eDesc" rows="3">${jscEsc(e.descricao || '')}</textarea></div>
+    <div class="modal-row">
+      <div class="modal-field"><label>Modalidade</label>
+        <select class="form-input" id="eModalidade">
+          ${['Futebol','Futsal'].map(m => `<option${(e.modalidade || 'Futebol') === m ? ' selected' : ''}>${jscEsc(m)}</option>`).join('')}
+        </select>
+        <small style="color:#64748b">Decide as posições do plantel: guarda-redes, defesas, médios e avançados no futebol; guarda-redes, fixos, alas e pivôs no futsal.</small>
+      </div>
+      <div class="modal-field"></div>
+    </div>
     <div class="modal-field" style="margin-top:8px">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
         <input type="checkbox" id="eDestaque" ${jscEsc(e.destaque?'checked':'')} />
         Marcar como destaque (aparece em evidência no site)
       </label>
+    </div>
+    <div class="modal-field" style="margin-top:8px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="eFormacao" ${jscEsc(e.formacao === false ? '' : 'checked')} />
+        Aparece nos cartões da Formação
+      </label>
+      <small style="color:#64748b">Desligue numa equipa que não é de formação — o futsal feminino, uma equipa B. A página da equipa, o separador nos Resultados, a agenda e a pesquisa continuam a funcionar na mesma; sai só dos cartões da formacao.html.</small>
     </div>`,
     `<button class="btn-cancel" onclick="closeModal()">Cancelar</button>
      <button class="btn-save" onclick="salvarEscalao(${idx})">Guardar</button>`
@@ -2918,6 +2955,8 @@ window.salvarEscalao = function(idx) {
     treinos:    document.getElementById('eTreinos').value.trim(),
     descricao:  document.getElementById('eDesc').value.trim(),
     destaque:   document.getElementById('eDestaque').checked,
+    formacao:   document.getElementById('eFormacao').checked,
+    modalidade: document.getElementById('eModalidade').value || 'Futebol',
   };
   if (!dados.nome) { showToast('Preencha o nome', 'red'); return; }
   if (idx >= 0) DB.escaloes[idx] = { ...DB.escaloes[idx], ...dados };

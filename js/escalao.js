@@ -97,13 +97,60 @@
 
   var PT_MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
-  function normPos(pos) {
+  // As posições não são as mesmas em todo o lado. O futebol de 11 tem
+  // guarda-redes, defesas, médios e avançados; o futsal tem guarda-redes,
+  // fixos, alas e pivôs. Até agora só existia a primeira lista, e uma ala
+  // era arrumada em "Avançados" — aparecia, mas no grupo errado.
+  //
+  // A modalidade do escalão decide a lista. Ausente quer dizer Futebol, que
+  // é o que o clube tinha até agora.
+  var GRUPOS = {
+    Futebol: [
+      { key: 'GR',  label: 'Guarda-redes' },
+      { key: 'DEF', label: 'Defesas' },
+      { key: 'MEI', label: 'Médios' },
+      { key: 'AVA', label: 'Avançados' },
+    ],
+    Futsal: [
+      { key: 'GR',  label: 'Guarda-redes' },
+      { key: 'FIX', label: 'Fixos' },
+      { key: 'ALA', label: 'Alas' },
+      { key: 'PIV', label: 'Pivôs' },
+      { key: 'UNI', label: 'Universais' },
+    ],
+  };
+
+  function modalidadeDe(escalao) {
+    var m = (escalao && escalao.modalidade ? String(escalao.modalidade) : '').trim();
+    return GRUPOS[m] ? m : 'Futebol';
+  }
+
+  function gruposDe(modalidade) {
+    return GRUPOS[modalidade] || GRUPOS.Futebol;
+  }
+
+  // O último ramo de cada lista é o destino de quem não se reconhece: não se
+  // perde ninguém do plantel por ter a posição escrita de outra maneira. Num
+  // plantel de futsal, as posições do futebol de 11 são aproximadas — uma
+  // jogadora que ficou com "Avançado" é um pivô, não desaparece.
+  function normPos(pos, modalidade) {
     var p = (pos || '').toLowerCase().trim();
+    if (p.indexOf('guarda') !== -1) return 'GR';
+    if (modalidade === 'Futsal') {
+      if (!p) return 'ALA';
+      if (p.indexOf('fixo') !== -1) return 'FIX';
+      if (p.indexOf('ala') !== -1)  return 'ALA';
+      if (p.indexOf('pivô') !== -1 || p.indexOf('pivo') !== -1) return 'PIV';
+      if (p.indexOf('universal') !== -1) return 'UNI';
+      if (p.indexOf('defesa') !== -1 || p.indexOf('central') !== -1) return 'FIX';
+      if (p.indexOf('avançado') !== -1 || p.indexOf('avancado') !== -1
+          || p.indexOf('ponta') !== -1) return 'PIV';
+      return 'ALA';
+    }
     if (!p) return 'AVA';
-    if (p.includes('guarda'))  return 'GR';
-    if (p.includes('defesa') || p.includes('central') || p.includes('lateral')) return 'DEF';
-    if (p.includes('médio') || p.includes('medio') || p.includes('extremo'))    return 'MEI';
-    if (p.includes('avançado') || p.includes('avancado') || p.includes('ponta')) return 'AVA';
+    if (p.indexOf('defesa') !== -1 || p.indexOf('central') !== -1 || p.indexOf('lateral') !== -1) return 'DEF';
+    if (p.indexOf('médio') !== -1 || p.indexOf('medio') !== -1 || p.indexOf('extremo') !== -1) return 'MEI';
+    if (p.indexOf('avançado') !== -1 || p.indexOf('avancado') !== -1 || p.indexOf('ponta') !== -1) return 'AVA';
     return 'AVA';
   }
 
@@ -152,7 +199,7 @@
   // --------------------------------------------------
   // PLANTEL
   // --------------------------------------------------
-  function renderPlantel(atletas, escalaoNome) {
+  function renderPlantel(atletas, escalaoNome, escalaoObj) {
     var section = document.getElementById('escPlantel');
     if (!section) return;
 
@@ -160,12 +207,8 @@
       return a.escalao === escalaoNome && a.estado !== 'Inactivo';
     });
 
-    var groups = [
-      { key: 'GR',  label: 'Guarda-redes' },
-      { key: 'DEF', label: 'Defesas' },
-      { key: 'MEI', label: 'Médios' },
-      { key: 'AVA', label: 'Avançados' },
-    ];
+    var modalidade = modalidadeDe(escalaoObj);
+    var groups = gruposDe(modalidade);
 
     var html = '<div class="escalao-section__body">';
 
@@ -173,7 +216,7 @@
       html += '<p class="esc-empty">Plantel ainda não publicado para este escalão.</p>';
     } else {
       groups.forEach(function (g) {
-        var jogadores = activos.filter(function (a) { return normPos(a.posicao) === g.key; });
+        var jogadores = activos.filter(function (a) { return normPos(a.posicao, modalidade) === g.key; });
         if (!jogadores.length) return;
 
         html += '<div class="esc-pos-group">';
@@ -442,7 +485,7 @@
     var jogos       = loadJogos(escalaoNome);
 
     // Sections
-    renderPlantel(atletas, escalaoNome);
+    renderPlantel(atletas, escalaoNome, escalaoObj);
     renderTechnical(treinadores, escalaoNome);
     renderStats(jogos);
     renderFixtures(jogos);
@@ -461,7 +504,7 @@
       var atletas = loadAtletas();
       var treinadores = loadTreinadores();
       var jogos = loadJogos(escalaoNome);
-      renderPlantel(atletas, escalaoNome);
+      renderPlantel(atletas, escalaoNome, escalaoObj);
       renderTechnical(treinadores, escalaoNome);
       renderStats(jogos);
       renderFixtures(jogos);

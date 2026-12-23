@@ -888,10 +888,12 @@ function testesDeGeracao(raiz, dados) {
   // ---- Bloco 4: os cartões dos escalões --------------------------
   const bEsc = dentroDasMarcas(depoisFmc, 'formacao.html', 'escaloes');
   // Contado a partir da fixture, não do que o gerador produziu: um escalão
-  // sem nome não pode dar cartão.
-  const escComNome = dados.escaloes.filter((e) => (e.nome || '').trim() !== '');
+  // sem nome não pode dar cartão, e uma equipa que não é de formação também
+  // não — tem página e separador nos resultados, mas não entra aqui.
+  const escComNome = dados.escaloes.filter((e) => (e.nome || '').trim() !== ''
+    && e.formacao !== false);
 
-  verificar(`escalões: ${escComNome.length} cartões (o escalão sem nome é descartado)`,
+  verificar(`escalões: ${escComNome.length} cartões (sem o escalão sem nome e sem quem não é de formação)`,
     (bEsc.match(/<div class="category-card[ "]/g) || []).length === escComNome.length,
     'obtive ' + (bEsc.match(/<div class="category-card[ "]/g) || []).length);
   verificar('escalões: o escalão sem nome não foi escrito',
@@ -910,7 +912,7 @@ function testesDeGeracao(raiz, dados) {
     && !bEsc.includes('<p class="category-card__desc"></p>'));
   verificar('escalões: sem itens não há <ul>',
     (bEsc.match(/<ul class="category-card__list">/g) || []).length
-      === dados.escaloes.filter((e) => (e.nome || '').trim() !== '' && (
+      === escComNome.filter((e) => (
         (e.treinos || '').trim() || (e.treinador || '').trim() || (e.competicao || '').trim()
         || (e.local || '').trim() || /^[1-9]\d*$/.test(String(e.atletas).trim()))).length);
   verificar('escalões: nenhuma lista vazia',
@@ -11409,7 +11411,12 @@ async function testarAdminHistoria(browser, url) {
 
     // ---- 6. Bloco 4: formacao.html e escalao.html ---------------
     console.log('\nformação: cartões dos escalões');
-    const escFix = dados.escaloes.filter((e) => (e.nome || '').trim() !== '');
+    // Os escalões que têm cartão na formacao.html: os que têm nome E que são
+    // de formação. Uma equipa com formacao:false — o futsal feminino, uma
+    // equipa B — continua a ter página, separador nos resultados, agenda e
+    // pesquisa, mas não tem cartão aqui.
+    const escFix = dados.escaloes.filter((e) => (e.nome || '').trim() !== '' && e.formacao !== false);
+    const escForaDaFormacao = dados.escaloes.filter((e) => e.formacao === false);
     const nomesEsc = escFix.map((e) => e.nome.trim());
     // O cartão mostra a DESIGNAÇÃO, e o nome só quando ela está vazia. A
     // chave continua a ser o nome, e é verificada à parte, pelo href.
@@ -11424,6 +11431,13 @@ async function testarAdminHistoria(browser, url) {
       JSON.stringify(f.lidos.map((c) => c.nome)));
     verificar('sem JS: nenhum Sub-X sobra ao lado da designação',
       f.cartoesComIdade === 0, 'cartões com category-card__age: ' + f.cartoesComIdade);
+    // A medição só vale se a fixture tiver mesmo uma equipa fora da formação.
+    verificar(`a fixture tem ${escForaDaFormacao.length} equipa(s) fora da formação — a medição é válida`,
+      escForaDaFormacao.length >= 1, escForaDaFormacao.map((e) => e.nome).join(', '));
+    verificar('sem JS: a equipa que não é de formação não tem cartão',
+      escForaDaFormacao.every((e) => !f.lidos.some((c) => c.escalaoDoUrl === e.nome)
+        && !f.texto.includes(e.designacao)),
+      JSON.stringify(f.lidos.map((c) => c.escalaoDoUrl)));
     verificar('sem JS: nenhum estado vazio visível com escalões', !f.vazioVisivel);
     verificar('sem JS: campo vazio não produz elemento',
       (function () {
