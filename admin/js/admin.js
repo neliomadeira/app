@@ -3026,7 +3026,7 @@ function renderJogos(filterEscalao = '') {
 
   // Os jogos da Equipa Sénior ficam fora desta lista, de propósito: são
   // geridos na página Equipa Sénior e não pertencem à Formação. O escalão
-  // 'Seniores' não existe no db_escaloes nem no CLASS_ESCALOES, logo também
+  // 'Seniores' não existe no db_escaloes, logo também
   // não aparece no filtro acima — sem esta linha apareceriam em "Todos os
   // escalões", que é precisamente onde não devem estar.
   let data = (DB.jogos || []).filter(j => j.escalao !== JSC_SENIOR_ESCALAO);
@@ -3881,7 +3881,36 @@ window.removePatrocinador = function (id) {
 // Config: cfg['Sub-17'].teams = { 'A': { nome, lastSync, nTeams, lastJogos, nJogos }, ... }
 // Storage keys: fpf_class_Sub-17__A  /  fpf_jogos_Sub-17__A
 
-const CLASS_ESCALOES   = ['Sub-17','Sub-15','Sub-13','Sub-19','Sub-11'];
+// Era uma lista escrita à mão — ['Sub-17','Sub-15','Sub-13','Sub-19','Sub-11'] —
+// e isso queria dizer duas coisas: uma equipa criada no painel não tinha onde
+// colar classificação nem jogos (o futsal feminino, uma equipa B), e a ordem
+// das linhas não era ordem nenhuma, ao contrário dos separadores do site.
+//
+// Passa a vir dos Escalões do painel, pela mesma ordem que a resultados.html
+// usa: os Seniores à frente, depois do mais velho para o mais novo, e o que
+// não é Sub-X por ordem alfabética no fim. A lista antiga fica como recurso
+// para o caso de não haver escalões nenhuns.
+function _ordenarEscaloes(nomes) {
+  const n = (x) => { const m = /^Sub-(\d+)$/.exec(x); return m ? parseInt(m[1], 10) : null; };
+  return nomes.slice().sort((a, b) => {
+    if (a === JSC_SENIOR_ESCALAO) return -1;
+    if (b === JSC_SENIOR_ESCALAO) return 1;
+    const na = n(a), nb = n(b);
+    if (na !== null && nb !== null) return nb - na;
+    if (na !== null) return -1;
+    if (nb !== null) return 1;
+    return a.localeCompare(b, 'pt');
+  });
+}
+
+function classEscaloes() {
+  const nomes = (DB.escaloes || [])
+    .map((e) => (e && typeof e === 'object') ? String(e.nome || '').trim() : '')
+    .filter(Boolean);
+  const unicos = nomes.filter((x, i) => nomes.indexOf(x) === i);
+  if (!unicos.length) return ['Sub-19', 'Sub-17', 'Sub-15', 'Sub-13', 'Sub-11'];
+  return _ordenarEscaloes(unicos);
+}
 const CLASS_CONFIG_KEY = 'fpf_sync_config';
 
 // Um mapa que volta do servidor pode chegar como [].
@@ -4030,7 +4059,7 @@ function renderClassSyncRows() {
   const cfg = loadClassConfig();
 
   let html = '';
-  for (const escalao of CLASS_ESCALOES) {
+  for (const escalao of classEscaloes()) {
     const escCfg   = cfg[escalao] || {};
     const teams    = escCfg.teams  || {};
     const teamKeys = Object.keys(teams);
