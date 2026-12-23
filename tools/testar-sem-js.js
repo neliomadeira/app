@@ -573,14 +573,34 @@ function testesDeGeracao(raiz, dados) {
   }
   // As três modalidades não podem voltar a existir escritas no código. Nos
   // dados persistentes continuam, e é lá que devem estar.
+  //
+  // As ligações do menu para uma equipa — escalao.html?escalao=... — ficam de
+  // fora desta conta, e só elas. A regra existe por causa de CARTÕES de
+  // modalidade escritos à mão, que voltavam sempre que a base estivesse
+  // vazia; uma equipa do clube pode chamar-se "Futsal Feminino" e a entrada
+  // do menu é escrita à mão como todas as outras entradas do menu são.
+  //
+  // O que esta excepção NÃO perdoa: um cartão, uma descrição ou uma ligação
+  // para modalidade.html com um destes nomes lá dentro. Isso continua a
+  // falhar, e as verificações da região das modalidades, mais acima,
+  // continuam a exigir que ela tenha só o estado vazio.
   {
+    const semLigacoesDeEquipa = (c) => c.replace(
+      /<li>\s*<a href="escalao\.html\?escalao=[^"]*"[^>]*>[\s\S]*?<\/a>\s*<\/li>/g, '');
     const fontes = ['index.html', 'js/main.js', 'js/modalidade.js'].filter((rel) => {
-      const c = fs.readFileSync(path.join(RAIZ_PROJETO, rel), 'utf8')
-        .replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '');
+      const c = semLigacoesDeEquipa(
+        fs.readFileSync(path.join(RAIZ_PROJETO, rel), 'utf8')
+          .replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, ''));
       return /Kickboxing|Judo|Futsal/.test(c);
     });
     verificar('fonte única: nenhuma modalidade escrita no código público',
       fontes.length === 0, 'ficheiros: ' + fontes.join(', '));
+    // E a excepção tem de ser mesmo estreita: posta a palavra fora de uma
+    // ligação de equipa, a verificação tem de voltar a falhar.
+    verificar('fonte única: a excepção das equipas não abre a porta a mais nada',
+      /Kickboxing|Judo|Futsal/.test(semLigacoesDeEquipa(
+        '<li><a href="escalao.html?escalao=X">Futsal Feminino</a></li>'
+        + '<p class="modality-card__name">Futsal</p>')));
   }
 
   // ---- Guardas da zona única dos patrocinadores --------------------
