@@ -4136,6 +4136,50 @@ html[data-theme="dark"] .esc-empty__btn { background:var(--yellow); color:#001f4
 .search-count { color: var(--gray-mid); font-size: var(--t-4); margin: 0 0 24px; }
 .search-empty { color: var(--gray-mid); font-size: var(--t-5); text-align: center; padding: 40px 0; }
 
+/* ---- Assistente do clube -------------------------------------------
+   O cartão da resposta, acima dos resultados da pesquisa. Usa as cores do
+   clube para se distinguir de um resultado: uma resposta não é um link,
+   é uma afirmação, e tem de se ler como tal. */
+.asst-card {
+  background: var(--blue);
+  color: #fff;
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin: 0 0 28px;
+  border-left: 5px solid var(--yellow);
+}
+.asst-card__tag {
+  font-family: var(--font-display);
+  font-size: var(--t-3);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--yellow);
+  margin: 0 0 10px;
+}
+.asst-card p { margin: 0 0 10px; font-size: var(--t-5); line-height: 1.55; }
+.asst-card p:last-child { margin-bottom: 0; }
+.asst-card a { color: var(--yellow); }
+.asst-lista { margin: 0 0 12px; padding-left: 20px; font-size: var(--t-4); line-height: 1.7; }
+.asst-lista a { color: var(--yellow); }
+.asst-nota { font-size: var(--t-3); color: rgba(255,255,255,0.72); }
+.asst-contacto { font-size: var(--t-4); }
+.asst-btn {
+  display: inline-block;
+  background: var(--yellow);
+  color: #001b4d !important;
+  font-weight: 700;
+  font-size: var(--t-4);
+  padding: 9px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  margin: 2px 6px 2px 0;
+}
+.asst-btn--alt {
+  background: transparent;
+  color: var(--yellow) !important;
+  border: 1px solid rgba(255,209,0,0.55);
+}
+
 .search-group { margin-bottom: 32px; }
 .search-group__title {
   font-family: 'Bebas Neue', sans-serif; font-size: var(--t-6); letter-spacing: 0.5px;

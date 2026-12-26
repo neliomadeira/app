@@ -145,14 +145,19 @@
           id="searchInput"
           class="search-bar__input"
           type="search"
-          placeholder="Pesquisar atletas, notícias, eventos…"
+          placeholder="Faça uma pergunta ou pesquise…"
           autocomplete="off"
           autofocus
         />
         <button class="search-bar__clear" id="searchClear" aria-label="Limpar" style="display:none">&#10005;</button>
       </div>
-      <p class="search-hint" id="searchHint">Escreva para pesquisar em todo o site.</p>
+      <p class="search-hint" id="searchHint">Pergunte &mdash; «nasceu em 2016, onde entra?», «quando treinam os Benjamins?», «como inscrevo» &mdash; ou escreva para pesquisar em todo o site.</p>
     </div>
+
+    <!-- A resposta do assistente, quando alguma regra reconhece a pergunta.
+         Fica acima dos resultados e nunca os substitui: o js/assistente.js
+         devolve null para tudo o que não souber, e aí esta zona fica vazia. -->
+    <div id="searchAnswer"></div>
 
     <!-- Results -->
     <div id="searchResults"></div>
@@ -227,6 +232,7 @@
   <script src="js/sync.js?v=20261006" defer></script>
   <script src="js/nav.js?v=20260701" defer></script>
   <script src="js/site-config.js?v=20260701" defer></script>
+  <script src="js/assistente.js" defer></script>
   <script src="js/pesquisa.js?v=20260618" defer></script>
   <script src="/js/pwa.js" defer></script>
   <script src="js/cookie-consent.js" defer></script>

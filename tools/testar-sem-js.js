@@ -2144,6 +2144,58 @@ async function testarSelectsDeEscalao(browser, url) {
   return { ...d, erros };
 }
 
+// Sonda do assistente do clube. Mede as regras no browser, na pesquisa.html
+// a sério, com escalões postos à mão no armazém — e não a função isolada: o
+// que interessa é o que o visitante vê.
+async function testarAssistente(browser, url, escaloes, fpf) {
+  const ctx = await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-Proto': 'https' } });
+  const pg = await ctx.newPage();
+  const erros = [];
+  pg.on('pageerror', (e) => erros.push('exceção: ' + e.message));
+  await pg.addInitScript((esc) => {
+    try { localStorage.setItem('db_escaloes', JSON.stringify(esc)); } catch (_) {}
+  }, escaloes);
+  await pg.goto(url + '/pesquisa.html', { waitUntil: 'networkidle', timeout: 20000 });
+
+  const PERGUNTAS = ['nasceu em 2016, onde entra?', 'nasceu em 2014',
+    'quem ganhou o campeonato em 2016', 'quando treinam os TESTE BENJAMINS',
+    'quando treinam os TESTE JUNIORES', 'camisola do clube'];
+
+  const d = await pg.evaluate(({ PERGUNTAS, fpf }) => {
+    const out = { perguntas: {}, derivacao: { certos: 0, errados: [] }, epocas: {} };
+    // A derivação, contra a tabela da FPF.
+    Object.keys(fpf).forEach((chave) => {
+      const obtido = window.jscAssistenteAnos(chave, 2026);
+      if (JSON.stringify(obtido) === JSON.stringify(fpf[chave])) out.derivacao.certos++;
+      else out.derivacao.errados.push(chave + ': esperava ' + fpf[chave] + ' e deu ' + obtido);
+    });
+    out.epocas = {
+      dezembro: window.jscAssistenteEpoca(new Date(2026, 11, 26)),
+      marco:    window.jscAssistenteEpoca(new Date(2027, 2, 15)),
+      agosto:   window.jscAssistenteEpoca(new Date(2027, 7, 1)),
+    };
+    PERGUNTAS.forEach((q) => {
+      const r = window.jscAssistente(q);
+      out.perguntas[q] = r ? (r.titulo + ' ' + r.html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    });
+    return out;
+  }, { PERGUNTAS, fpf });
+
+  // A pesquisa continua a funcionar com uma pergunta que o assistente não
+  // reconhece: o assistente acrescenta, nunca substitui.
+  await pg.evaluate(() => {
+    const i = document.getElementById('searchInput');
+    i.value = 'TESTE BENJAMINS';
+    i.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await pg.waitForTimeout(400);
+  const pesquisaViva = await pg.evaluate(() =>
+    (document.getElementById('searchResults').textContent || '').indexOf('TESTE BENJAMINS') !== -1);
+
+  await ctx.close();
+  return { ...d, pesquisaViva, erros };
+}
+
 // Sonda dos logótipos das equipas no resultados.html.
 //
 // O jogoLogo() devolve uma tag <img> já construída, com o endereço tratado pelo
@@ -12634,6 +12686,60 @@ async function testarAdminHistoria(browser, url) {
     verificar('painel: sem exceções', adm.erros.length === 0, adm.erros.join(' | '));
 
     // ---- 7. Bloqueios do .htaccess ------------------------------
+    // ---- Assistente do clube ---------------------------------------
+    // Um assistente que inventa um horário de treino é pior do que não
+    // haver assistente nenhum: o pai aparece no campo à hora errada. Estas
+    // verificações guardam as duas coisas que isso exige — responder certo
+    // quando o dado existe, e dizer que não sabe quando não existe.
+    console.log('\nassistente do clube');
+    {
+      // A tabela da FPF para 2026/27, que o clube usa. A derivação tem de
+      // lhe bater certo nos oito escalões, sem nenhum dado no painel.
+      const FPF = {
+        'Sub-5': [2022], 'Sub-7': [2021, 2020], 'Sub-9': [2019, 2018],
+        'Sub-11': [2017, 2016], 'Sub-13': [2015, 2014], 'Sub-15': [2013, 2012],
+        'Sub-17': [2011, 2010], 'Sub-19': [2009, 2008],
+      };
+      const ESC = [
+        { id: 7, nome: 'Sub-5',  designacao: 'TESTE PRE-PETIZES', faixa: 'TESTE FAIXA 5', treinos: '' },
+        { id: 2, nome: 'Sub-11', designacao: 'TESTE BENJAMINS',   faixa: 'TESTE FAIXA 11',
+          treinos: 'TESTE HORARIO DO ESCALAO', treinador: 'TESTE TREINADOR' },
+        { id: 6, nome: 'Sub-19', designacao: 'TESTE JUNIORES',    faixa: 'TESTE FAIXA 19', treinos: '' },
+      ];
+      const a = await testarAssistente(browser, srv.url, ESC, FPF);
+
+      verificar('assistente: os anos de nascimento batem certo com a tabela da FPF',
+        a.derivacao.errados.length === 0,
+        a.derivacao.errados.join(' | ') + ' (' + a.derivacao.certos + '/8)');
+      verificar('assistente: a época vira em Julho, sozinha',
+        a.epocas.dezembro === 2026 && a.epocas.marco === 2026 && a.epocas.agosto === 2027,
+        JSON.stringify(a.epocas));
+      verificar('assistente: um ano de nascimento dá o escalão certo',
+        /TESTE BENJAMINS/.test(a.perguntas['nasceu em 2016, onde entra?'] || ''),
+        JSON.stringify((a.perguntas['nasceu em 2016, onde entra?'] || '').slice(0, 90)));
+      verificar('assistente: um ano fora da escada diz que não há escalão',
+        /nenhum escal/i.test(a.perguntas['nasceu em 2014'] || ''),
+        JSON.stringify((a.perguntas['nasceu em 2014'] || '').slice(0, 90)));
+      // O caso que apanhou um defeito: um ano que não é data de nascimento.
+      verificar('assistente: um ano que não é data de nascimento não é respondido',
+        (a.perguntas['quem ganhou o campeonato em 2016'] || '') === '',
+        JSON.stringify(a.perguntas['quem ganhou o campeonato em 2016']));
+      verificar('assistente: o horário publicado é o que está no painel',
+        /TESTE HORARIO DO ESCALAO/.test(a.perguntas['quando treinam os TESTE BENJAMINS'] || ''),
+        JSON.stringify((a.perguntas['quando treinam os TESTE BENJAMINS'] || '').slice(0, 90)));
+      // A verificação que mais importa: campo vazio não produz resposta
+      // inventada.
+      verificar('assistente: sem horário publicado, diz que não sabe e não inventa',
+        /ainda nao esta publicado|ainda não está publicado/i.test(a.perguntas['quando treinam os TESTE JUNIORES'] || '')
+        && !/TESTE HORARIO/.test(a.perguntas['quando treinam os TESTE JUNIORES'] || ''),
+        JSON.stringify((a.perguntas['quando treinam os TESTE JUNIORES'] || '').slice(0, 120)));
+      verificar('assistente: uma pergunta que não reconhece cai na pesquisa',
+        (a.perguntas['camisola do clube'] || '') === '' && a.pesquisaViva === true,
+        'resposta: ' + JSON.stringify(a.perguntas['camisola do clube']) + ' pesquisa viva: ' + a.pesquisaViva);
+      verificar('assistente: nenhum erro de consola na página',
+        a.erros.length === 0, a.erros.join(' | '));
+    }
+
     console.log('\nproteções');
     const ctx = await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-Proto': 'https' } });
     for (const [caminho, esperado] of [

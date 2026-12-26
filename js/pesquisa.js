@@ -337,8 +337,27 @@
     return _index;
   }
 
+  // A resposta do assistente entra acima dos resultados. Nunca os substitui:
+  // o jscAssistente() devolve null para tudo o que não reconhece, e nesse
+  // caso esta zona fica vazia e a página é a de sempre.
+  //
+  // O try/catch é de propósito: se o assistente rebentar, o visitante perde a
+  // resposta mas não perde a pesquisa.
+  function renderResposta(query) {
+    var caixa = document.getElementById('searchAnswer');
+    if (!caixa) return;
+    var r = null;
+    try { r = (typeof jscAssistente === 'function') ? jscAssistente(query) : null; } catch (_) { r = null; }
+    if (!r) { caixa.innerHTML = ''; return; }
+    // O html vem do js/assistente.js, que escapa tudo o que vem dos dados.
+    caixa.innerHTML = '<section class="asst-card" aria-label="Resposta">'
+      + '<p class="asst-card__tag">' + escHtml(r.titulo || 'Resposta') + '</p>'
+      + r.html + '</section>';
+  }
+
   function runSearch(query) {
     var results = search(query, getIndex());
+    renderResposta(query);
     renderResults(query, results);
   }
 
