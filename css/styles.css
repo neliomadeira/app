@@ -4136,6 +4136,63 @@ html[data-theme="dark"] .esc-empty__btn { background:var(--yellow); color:#001f4
 .search-count { color: var(--gray-mid); font-size: var(--t-4); margin: 0 0 24px; }
 .search-empty { color: var(--gray-mid); font-size: var(--t-5); text-align: center; padding: 40px 0; }
 
+/* ---- Caixa de perguntas (formação e inscrição) ----------------------
+   Só pergunta: é um <form> que leva à pesquisa.html, onde a resposta é
+   dada. Funciona com o JavaScript desligado. */
+.asst-ask {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,209,0,0.35);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin: 40px 0 0;
+}
+.asst-ask__label {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--t-6);
+  letter-spacing: 1px;
+  color: var(--yellow);
+  margin-bottom: 12px;
+}
+.asst-ask__row { display: flex; gap: 10px; flex-wrap: wrap; }
+.asst-ask__input {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(0,0,0,0.25);
+  color: #fff;
+  font-size: var(--t-4);
+  font-family: inherit;
+}
+.asst-ask__input::placeholder { color: rgba(255,255,255,0.5); }
+.asst-ask__input:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.asst-ask__btn {
+  flex: 0 0 auto;
+  background: var(--yellow);
+  color: #001b4d;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-weight: 700;
+  font-size: var(--t-4);
+  font-family: inherit;
+  cursor: pointer;
+}
+.asst-ask__hint {
+  margin: 10px 0 0;
+  font-size: var(--t-3);
+  color: rgba(255,255,255,0.6);
+  line-height: 1.5;
+}
+/* Na barra lateral da inscrição o fundo é claro: o cartão inverte-se. */
+.insc-sidebar .asst-ask {
+  margin: 0 0 20px;
+  background: var(--blue);
+  border-color: transparent;
+}
+
 /* ---- Assistente do clube -------------------------------------------
    O cartão da resposta, acima dos resultados da pesquisa. Usa as cores do
    clube para se distinguir de um resultado: uma resposta não é um link,

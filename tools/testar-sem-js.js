@@ -2144,6 +2144,69 @@ async function testarSelectsDeEscalao(browser, url) {
   return { ...d, erros };
 }
 
+// Sonda da caixa de perguntas da formacao.html e da inscricao.html. Mede-a
+// com o JavaScript ligado e desligado: ligado tem de dar resposta, desligado
+// tem de desaparecer.
+//
+// A submissão é com Enter e não com um clique no botão: o site tem
+// scroll-behavior:smooth, e o clique do Playwright espera que o elemento
+// fique quieto enquanto a página rola suavemente — media-se um falso
+// negativo assim. Enter é como um visitante submete um formulário.
+async function testarCaixaPergunta(browser, url, escaloes) {
+  const out = { comJS: [], semJS: [] };
+  for (const comJS of [true, false]) {
+    const ctx = await browser.newContext({
+      javaScriptEnabled: comJS,
+      extraHTTPHeaders: { 'X-Forwarded-Proto': 'https' },
+    });
+    for (const pagina of ['formacao.html', 'inscricao.html']) {
+      const pg = await ctx.newPage();
+      if (comJS) {
+        await pg.addInitScript((esc) => {
+          try { localStorage.setItem('db_escaloes', JSON.stringify(esc)); } catch (_) {}
+        }, escaloes);
+      }
+      // 'networkidle' e não 'load': a página ainda navega depois do load — o
+      // contexto desaparecia debaixo da medição e a bateria inteira abortava.
+      // A repetição é a rede de segurança para a mesma corrida.
+      await pg.goto(url + '/' + pagina, { waitUntil: 'networkidle', timeout: 20000 });
+      const verCaixa = () => pg.evaluate(() => {
+        const f = document.querySelector('.asst-ask');
+        return f ? !!(f.offsetWidth || f.offsetHeight) : false;
+      });
+      let visivel;
+      try {
+        visivel = await verCaixa();
+      } catch (_) {
+        await pg.waitForTimeout(400);
+        visivel = await verCaixa();
+      }
+      let destino = '', resposta = '';
+      if (visivel) {
+        await pg.fill('.asst-ask__input', 'nasceu em 2016');
+        await Promise.all([
+          pg.waitForNavigation({ waitUntil: comJS ? 'networkidle' : 'load', timeout: 20000 }).catch(() => 0),
+          pg.press('.asst-ask__input', 'Enter'),
+        ]);
+        await pg.waitForTimeout(comJS ? 400 : 120);
+        destino = pg.url();
+        if (comJS) {
+          resposta = await pg.evaluate(() => {
+            const c = document.querySelector('#searchAnswer .asst-card');
+            return c ? c.textContent.replace(/\s+/g, ' ').trim() : '';
+          });
+        }
+      }
+      // Guardada inteira (até 200): cortada a 60, o nome do escalão ficava
+      // cortado a meio e a verificação falhava por causa da própria sonda.
+      out[comJS ? 'comJS' : 'semJS'].push({ pagina, visivel, destino, resposta: resposta.slice(0, 200) });
+      await pg.close();
+    }
+    await ctx.close();
+  }
+  return out;
+}
+
 // Sonda do assistente do clube. Mede as regras no browser, na pesquisa.html
 // a sério, com escalões postos à mão no armazém — e não a função isolada: o
 // que interessa é o que o visitante vê.
@@ -12738,6 +12801,29 @@ async function testarAdminHistoria(browser, url) {
         'resposta: ' + JSON.stringify(a.perguntas['camisola do clube']) + ' pesquisa viva: ' + a.pesquisaViva);
       verificar('assistente: nenhum erro de consola na página',
         a.erros.length === 0, a.erros.join(' | '));
+
+      // A caixa de perguntas da formacao.html e da inscricao.html. É um
+      // <form> a sério e não JavaScript: submete-se com o teclado e leva o
+      // ?q= à pesquisa.html. Mas a RESPOSTA precisa de JavaScript, porque os
+      // dados estão no armazém do browser — por isso a caixa leva a classe
+      // .jsc-so-com-js e sai da página sem ele. A regra do site: um botão
+      // que não faz nada é pior do que botão nenhum.
+      for (const pagina of ['formacao.html', 'inscricao.html']) {
+        const fonte = fs.readFileSync(path.join(raiz, pagina), 'utf8');
+        verificar(`caixa (${pagina}): é um formulário a sério para a pesquisa`,
+          /<form class="asst-ask jsc-so-com-js" action="pesquisa\.html" method="get"/.test(fonte)
+          && /name="q"/.test(fonte));
+        verificar(`caixa (${pagina}): o <noscript> retira-a quando não há JavaScript`,
+          /<noscript><style>[\s\S]*?\.jsc-so-com-js \{ display: none !important; \}[\s\S]*?<\/style><\/noscript>/.test(fonte));
+      }
+      const cx = await testarCaixaPergunta(browser, srv.url, ESC);
+      verificar('caixa: com JavaScript, perguntar leva à resposta',
+        cx.comJS.every((r) => r.visivel === true && /pesquisa\.html/.test(r.destino)
+          && /TESTE BENJAMINS/.test(r.resposta)),
+        JSON.stringify(cx.comJS));
+      verificar('caixa: sem JavaScript, não fica um botão que não responde',
+        cx.semJS.every((r) => r.visivel === false),
+        JSON.stringify(cx.semJS));
     }
 
     console.log('\nproteções');

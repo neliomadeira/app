@@ -26,6 +26,14 @@
   <link rel="preload" as="font" type="font/woff2" href="fonts/roboto-latin.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/bebas-neue-latin.woff2" crossorigin />
   <link rel="stylesheet" href="css/fontes.css" />
+  <!-- A caixa de perguntas leva o visitante à pesquisa.html, onde a resposta
+       é construída a partir do que está no armazém do browser — e isso
+       precisa de JavaScript. Sem ele, a caixa sai da página em vez de ficar
+       lá a levar a uma página que não lhe responde. É a mesma convenção do
+       botão do calendário na agenda.html. -->
+  <noscript><style>
+    .jsc-so-com-js { display: none !important; }
+  </style></noscript>
   <meta name="theme-color" content="#001f4d" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -150,6 +158,23 @@
         <p class="jsc-vazio">Escalões a atualizar.</p>
       </div>
       <!-- JSC:escaloes:fim -->
+
+
+      <!-- CAIXA DE PERGUNTAS DO ASSISTENTE
+           É um formulário a sério, com method="get" para a pesquisa.html, e
+           não JavaScript: assim funciona com o JavaScript desligado, como o
+           resto do site. A pesquisa.html lê o ?q= ao abrir, o assistente
+           responde em cima e os resultados ficam por baixo.
+           Uma página só responde; esta só pergunta. -->
+      <form class="asst-ask jsc-so-com-js" action="pesquisa.html" method="get" role="search">
+        <label class="asst-ask__label" for="asstFormacao">Tem alguma dúvida?</label>
+        <div class="asst-ask__row">
+          <input class="asst-ask__input" id="asstFormacao" name="q" type="search"
+                 placeholder="Ex.: nasceu em 2016, onde entra?" autocomplete="off" />
+          <button class="asst-ask__btn" type="submit">Perguntar</button>
+        </div>
+        <p class="asst-ask__hint">Responde a partir do que está publicado: escalão por ano de nascimento, horários de treino, inscrição, próximo jogo e contactos.</p>
+      </form>
 
       <div style="text-align:center;margin-top:48px">
         <a href="inscricao.html" class="btn btn--primary">Inscrever agora &rarr;</a>
